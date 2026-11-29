@@ -14,7 +14,7 @@
   the view. Email registers only with the mail extra (ADR 0003).
 - **The preferences page.** `mvp_community/notifications/preferences.html`: the page title, then
   one card holding the grid of types and channels, then Save. Account Center pages use
-  `c-mvp.card`, `c-list` / `c-list.row` for a person's records (as on the Following page),
+  `c-card`, `c-list` / `c-list.row` for a person's records (as on the Following page),
   `c-alert` for a message, and `c-button`. Alpine is on every page.
 - **No planning notes.**
 

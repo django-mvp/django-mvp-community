@@ -22,6 +22,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- The notifications, preferences, unsubscribe, activity and following pages, and the Account
+  Center cards, failed to render with django-mvp 0.41.0, which removed `<c-mvp.card>`. Every card
+  is now built from django-mvp's card parts, `<c-card.header>`, `<c-card.body>` and
+  `<c-card.footer>`, and looks as it did before.
+
+### Changed
+
+- **Breaking:** requires django-mvp 0.41.0, up from 0.28.1. Add `"mvp_layout"` to
+  `INSTALLED_APPS`, below `"daisy_cotton"`, as django-mvp 0.41.0 asks. Without it every page
+  that draws a card fails to render.
+
 ## [v0.1.4] - 2026-11-09
 
 ### Fixed

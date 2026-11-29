@@ -17,9 +17,9 @@
   notification's own subject and text in plain email.
 - **Layout.** django-mvp's `mvp/email/base.html` and its `c-mvp.email.*` components (text,
   button, divider, note) draw every other email the project sends.
-- **Components.** The preferences page uses `c-table`, `c-form.toggle`, `c-mvp.card`,
+- **Components.** The preferences page uses `c-table`, `c-form.toggle`, `c-card`,
   `c-mvp.text` and `c-button`. `c-form.select` from daisy-cotton fits the frequency choice. The
-  unsubscribe page is a plain page on `page_view.html` with a `c-mvp.card` and a `c-button`.
+  unsubscribe page is a plain page on `page_view.html` with a `c-card` and a `c-button`.
 - **No planning notes.**
 
 ## What the screens need from the code

@@ -2,60 +2,63 @@
 {# @prop push:object | description:"subscriptions, the person's active push subscriptions newest first, just_turned_on, whether push was turned on in the request before this one, application_server_key, the site's public key, and worker_url and subscribe_url, the service worker and the view that stores a subscription." #}
 {% load i18n %}
 <c-vars push />
-<c-mvp.card title="{% trans "Push notifications" %}" icon="notifications.push" only>
-  <div x-data="mvpCommunityPush" data-application-server-key="{{ push.application_server_key }}" data-worker-url="{{ push.worker_url }}" data-subscribe-url="{{ push.subscribe_url }}">
-    {% csrf_token %}
-    <div x-show="state === 'offer'" x-cloak>
-      <c-mvp.text tight only>{% trans "Get your notifications on this device as they happen, even when the site is closed. When you turn push on, your browser asks whether to allow notifications from this site." %}</c-mvp.text>
-      <c-mvp.text muted tight size="sm" class="pt-3" x-show="asking" x-cloak role="status" only>{% trans "Your browser is asking whether to allow notifications. Choose Allow to turn push on." %}</c-mvp.text>
-      <div class="pt-3">
-        <c-button type="button" variant="primary" size="sm" x-bind:disabled="asking" x-on:click="turnOn()">
-          <span class="loading loading-spinner loading-xs" x-show="asking" x-cloak aria-hidden="true"></span>
-          {% trans "Turn on push for this browser" %}
-        </c-button>
+<c-card only>
+  <c-card.header title="{% trans "Push notifications" %}" icon="notifications.push" only />
+  <c-card.body only>
+    <div x-data="mvpCommunityPush" data-application-server-key="{{ push.application_server_key }}" data-worker-url="{{ push.worker_url }}" data-subscribe-url="{{ push.subscribe_url }}">
+      {% csrf_token %}
+      <div x-show="state === 'offer'" x-cloak>
+        <c-mvp.text tight only>{% trans "Get your notifications on this device as they happen, even when the site is closed. When you turn push on, your browser asks whether to allow notifications from this site." %}</c-mvp.text>
+        <c-mvp.text muted tight size="sm" class="pt-3" x-show="asking" x-cloak role="status" only>{% trans "Your browser is asking whether to allow notifications. Choose Allow to turn push on." %}</c-mvp.text>
+        <div class="pt-3">
+          <c-button type="button" variant="primary" size="sm" x-bind:disabled="asking" x-on:click="turnOn()">
+            <span class="loading loading-spinner loading-xs" x-show="asking" x-cloak aria-hidden="true"></span>
+            {% trans "Turn on push for this browser" %}
+          </c-button>
+        </div>
       </div>
-    </div>
-    <noscript>
-      <c-mvp.text muted tight size="sm" only>{% trans "Turning push on needs JavaScript in this browser." %}</c-mvp.text>
-    </noscript>
-    <div x-show="state === 'on'" x-cloak>
-      {% if push.just_turned_on %}
-        <c-alert variant="success" soft role="status" icon="notifications" only>{% trans "Push is on for this browser. A test notification is on its way." %}</c-alert>
-      {% else %}
-        <c-mvp.text tight only>{% trans "Push is on for this browser. The notifications you have on for push arrive here." %}</c-mvp.text>
+      <noscript>
+        <c-mvp.text muted tight size="sm" only>{% trans "Turning push on needs JavaScript in this browser." %}</c-mvp.text>
+      </noscript>
+      <div x-show="state === 'on'" x-cloak>
+        {% if push.just_turned_on %}
+          <c-alert variant="success" soft role="status" icon="notifications" only>{% trans "Push is on for this browser. A test notification is on its way." %}</c-alert>
+        {% else %}
+          <c-mvp.text tight only>{% trans "Push is on for this browser. The notifications you have on for push arrive here." %}</c-mvp.text>
+        {% endif %}
+      </div>
+      <div x-show="state === 'denied'" x-cloak>
+        <c-alert variant="warning" soft role="status" only>{% trans "Notifications from this site are blocked in this browser. To get push here, allow notifications for this site in your browser's settings, then reload this page." %}</c-alert>
+      </div>
+      <div x-show="state === 'homescreen'" x-cloak>
+        <c-alert variant="info" soft role="status" only>{% trans "On iPhone and iPad, push only reaches the site from your Home Screen. Tap Share, choose Add to Home Screen, then open the site from there and turn push on." %}</c-alert>
+      </div>
+      <div x-show="state === 'unsupported'" x-cloak>
+        <c-alert variant="info" soft role="status" only>{% trans "This browser can't receive push notifications. You still get your notifications on the site." %}</c-alert>
+      </div>
+      {% if push.subscriptions %}
+        <h3 class="text-sm font-medium pt-4">{% trans "Browsers receiving push" %}</h3>
+        <c-list class="-mx-2" only>
+          {% for subscription in push.subscriptions %}
+            <c-list.row class="items-center px-2" data-endpoint="{{ subscription.registration_id }}" only>
+              <c-icon name="notifications.push.{{ subscription.reader.kind }}" class="text-xl text-base-content/70" aria-hidden="true" only />
+              <div class="list-col-grow min-w-0">
+                <c-mvp.text tight class="break-words" only>{{ subscription.reader.label }}</c-mvp.text>
+                <c-mvp.text muted tight size="sm" only>
+                  <span x-show="endpoint !== '' && endpoint === $el.closest('[data-endpoint]').dataset.endpoint" x-cloak>{% trans "This browser" %} · </span>{% blocktrans with date=subscription.date_created|date:"j F Y" %}Turned on {{ date }}{% endblocktrans %}
+                </c-mvp.text>
+              </div>
+              <form method="post" action="{% url "mvp_community_push:stop" subscription.pk %}">
+                {% csrf_token %}
+                {% blocktrans asvar stop_label with name=subscription.reader.label %}Stop push to {{ name }}{% endblocktrans %}
+                <c-button type="submit" ghost size="sm" aria-label="{{ stop_label }}" only>{% trans "Stop" %}</c-button>
+              </form>
+            </c-list.row>
+          {% endfor %}
+        </c-list>
       {% endif %}
     </div>
-    <div x-show="state === 'denied'" x-cloak>
-      <c-alert variant="warning" soft role="status" only>{% trans "Notifications from this site are blocked in this browser. To get push here, allow notifications for this site in your browser's settings, then reload this page." %}</c-alert>
-    </div>
-    <div x-show="state === 'homescreen'" x-cloak>
-      <c-alert variant="info" soft role="status" only>{% trans "On iPhone and iPad, push only reaches the site from your Home Screen. Tap Share, choose Add to Home Screen, then open the site from there and turn push on." %}</c-alert>
-    </div>
-    <div x-show="state === 'unsupported'" x-cloak>
-      <c-alert variant="info" soft role="status" only>{% trans "This browser can't receive push notifications. You still get your notifications on the site." %}</c-alert>
-    </div>
-    {% if push.subscriptions %}
-      <h3 class="text-sm font-medium pt-4">{% trans "Browsers receiving push" %}</h3>
-      <c-list class="-mx-2" only>
-        {% for subscription in push.subscriptions %}
-          <c-list.row class="items-center px-2" data-endpoint="{{ subscription.registration_id }}" only>
-            <c-icon name="notifications.push.{{ subscription.reader.kind }}" class="text-xl text-base-content/70" aria-hidden="true" only />
-            <div class="list-col-grow min-w-0">
-              <c-mvp.text tight class="break-words" only>{{ subscription.reader.label }}</c-mvp.text>
-              <c-mvp.text muted tight size="sm" only>
-                <span x-show="endpoint !== '' && endpoint === $el.closest('[data-endpoint]').dataset.endpoint" x-cloak>{% trans "This browser" %} · </span>{% blocktrans with date=subscription.date_created|date:"j F Y" %}Turned on {{ date }}{% endblocktrans %}
-              </c-mvp.text>
-            </div>
-            <form method="post" action="{% url "mvp_community_push:stop" subscription.pk %}">
-              {% csrf_token %}
-              {% blocktrans asvar stop_label with name=subscription.reader.label %}Stop push to {{ name }}{% endblocktrans %}
-              <c-button type="submit" ghost size="sm" aria-label="{{ stop_label }}" only>{% trans "Stop" %}</c-button>
-            </form>
-          </c-list.row>
-        {% endfor %}
-      </c-list>
-    {% endif %}
-  </div>
+  </c-card.body>
   <script>
     document.addEventListener("alpine:init", () => {
       Alpine.data("mvpCommunityPush", () => ({
@@ -170,4 +173,4 @@
       }));
     });
   </script>
-</c-mvp.card>
+</c-card>
