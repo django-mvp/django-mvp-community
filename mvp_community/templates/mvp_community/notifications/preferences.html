@@ -13,7 +13,7 @@
     {% if preferences %}
       <form method="post">
         {% csrf_token %}
-        <c-mvp.card tight only>
+        <c-card only><c-card.body tight>
           <c-table aria-label="{% trans "Notification preferences" %}" only>
               <thead>
                 <tr>
@@ -76,15 +76,15 @@
                 {% endfor %}
               </tbody>
           </c-table>
-        </c-mvp.card>
+        </c-card.body></c-card>
         <div class="flex justify-end pt-4">
           <c-button variant="primary" type="submit" only>{% trans "Save" %}</c-button>
         </div>
       </form>
     {% else %}
-      <c-mvp.card only>
+      <c-card only><c-card.body>
         <c-mvp.page.list.empty icon="notifications" heading="{% trans "Nothing to choose" %}" message="{% trans "This site sends no notifications you can turn on or off." %}" only />
-      </c-mvp.card>
+      </c-card.body></c-card>
     {% endif %}
   </c-mvp.page>
 {% endblock account.content %}

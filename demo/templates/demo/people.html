@@ -1,7 +1,7 @@
 {% extends "page_view.html" %}
 {% block page.content %}
   <c-mvp.section title="People" icon="people">
-    <c-mvp.card tight only>
+    <c-card only><c-card.body tight>
       <c-list only>
         {% for person in people %}
           <c-list.row class="items-center" only>
@@ -11,10 +11,10 @@
           </c-list.row>
         {% endfor %}
       </c-list>
-    </c-mvp.card>
+    </c-card.body></c-card>
   </c-mvp.section>
   <c-mvp.section title="Groups" icon="people">
-    <c-mvp.card tight only>
+    <c-card only><c-card.body tight>
       <c-list only>
         {% for group in groups %}
           <c-list.row class="items-center" only>
@@ -24,6 +24,6 @@
           </c-list.row>
         {% endfor %}
       </c-list>
-    </c-mvp.card>
+    </c-card.body></c-card>
   </c-mvp.section>
 {% endblock page.content %}
