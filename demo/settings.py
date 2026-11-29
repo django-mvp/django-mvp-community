@@ -52,6 +52,9 @@ INSTALLED_APPS = [
     # The components django-mvp's own templates are built from. Below "mvp",
     # so a component both of them have is django-mvp's.
     "daisy_cotton",
+    # Stacks the parts of django-mvp's card, dialog and sheet, and draws the
+    # sidebar toggles in their headers. django-mvp needs it below daisy_cotton.
+    "mvp_layout",
     "easy_icons",
     "crispy_forms",
     "mvp_forms",
