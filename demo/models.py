@@ -1,7 +1,6 @@
 """The demo's user model."""
 
 from django.contrib.auth.models import AbstractUser
-
 from mvp.models import PreferencesMixin
 
 
