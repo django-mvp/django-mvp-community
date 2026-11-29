@@ -12,20 +12,20 @@
 {% endblock page.actions %}
 {% block page.content %}
   {% if page_obj.paginator.count %}
-    <c-mvp.card tight only>
+    <c-card only><c-card.body tight>
       <c-list only>
         {% for notification in page_obj %}
           <c-mvp_community.notifications.item :notification="notification" only />
         {% endfor %}
       </c-list>
-    </c-mvp.card>
+    </c-card.body></c-card>
     <c-mvp.page.list.footer :page_obj="page_obj" size="sm" />
   {% else %}
-    <c-mvp.card only>
+    <c-card only><c-card.body>
       <c-mvp.page.list.empty icon="notifications"
                              heading="{% trans "No notifications yet" %}"
                              message="{% trans "When something happens that concerns you, it appears here." %}"
                              only />
-    </c-mvp.card>
+    </c-card.body></c-card>
   {% endif %}
 {% endblock page.content %}

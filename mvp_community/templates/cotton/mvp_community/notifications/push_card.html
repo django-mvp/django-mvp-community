@@ -2,7 +2,9 @@
 {# @prop push:object | description:"subscriptions, the person's active push subscriptions newest first, just_turned_on, whether push was turned on in the request before this one, application_server_key, the site's public key, and worker_url and subscribe_url, the service worker and the view that stores a subscription." #}
 {% load i18n %}
 <c-vars push />
-<c-mvp.card title="{% trans "Push notifications" %}" icon="notifications.push" only>
+<c-card only>
+  <c-card.header title="{% trans "Push notifications" %}" icon="notifications.push" />
+  <c-card.body>
   <div x-data="mvpCommunityPush" data-application-server-key="{{ push.application_server_key }}" data-worker-url="{{ push.worker_url }}" data-subscribe-url="{{ push.subscribe_url }}">
     {% csrf_token %}
     <div x-show="state === 'offer'" x-cloak>
@@ -170,4 +172,5 @@
       }));
     });
   </script>
-</c-mvp.card>
+  </c-card.body>
+</c-card>

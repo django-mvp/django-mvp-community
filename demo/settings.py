@@ -49,9 +49,14 @@ INSTALLED_APPS = [
     "django.contrib.humanize",
     "django.contrib.staticfiles",
     "mvp",
+    # Stores the preferences django-mvp keeps on each person.
+    "object_preferences",
     # The components django-mvp's own templates are built from. Below "mvp",
     # so a component both of them have is django-mvp's.
     "daisy_cotton",
+    # Stacks the header, body and footer of django-mvp's cards and dialogs.
+    # Below "daisy_cotton".
+    "mvp_layout",
     "easy_icons",
     "crispy_forms",
     "mvp_forms",
@@ -67,6 +72,10 @@ INSTALLED_APPS = [
 
 SITE_ID = 1
 
+# django-mvp keeps each person's preferences on the user model, so the demo has
+# a user model of its own.
+AUTH_USER_MODEL = "demo.User"
+
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
@@ -76,6 +85,8 @@ MIDDLEWARE = [
     "django.contrib.sites.middleware.CurrentSiteMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
+    # Shows a signed-in person times in their timezone and pages in their language.
+    "mvp.middleware.PreferencesMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
     # Last, because it rewrites the response body to insert its script tag and
@@ -213,10 +224,10 @@ EMAIL_HOST = os.environ.get("DEMO_EMAIL_HOST", "localhost")
 EMAIL_PORT = int(os.environ.get("DEMO_EMAIL_PORT", "1025"))
 
 # django-activity-stream links each actor and object through get_absolute_url.
-# The demo's people and groups are Django's own models, so their pages are
-# named here instead.
+# The demo's people and groups have no method of their own for it, so their
+# pages are named here instead.
 ABSOLUTE_URL_OVERRIDES = {
-    "auth.user": lambda user: f"/people/{user.pk}/",
+    "demo.user": lambda user: f"/people/{user.pk}/",
     "auth.group": lambda group: f"/groups/{group.pk}/",
 }
 

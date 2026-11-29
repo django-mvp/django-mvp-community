@@ -5,18 +5,18 @@
 {% load i18n %}
 <c-vars actions empty_heading empty_message />
 {% if actions %}
-  <c-mvp.card tight only>
+  <c-card only><c-card.body tight>
     <c-list only>
       {% for action in actions %}
         <c-mvp_community.activity.entry :action="action" only />
       {% endfor %}
     </c-list>
-  </c-mvp.card>
+  </c-card.body></c-card>
 {% else %}
-  <c-mvp.card only>
+  <c-card only><c-card.body>
     <c-mvp.page.list.empty icon="activity"
                            heading="{% firstof empty_heading _('Nothing has happened yet') %}"
                            message="{{ empty_message }}"
                            only />
-  </c-mvp.card>
+  </c-card.body></c-card>
 {% endif %}

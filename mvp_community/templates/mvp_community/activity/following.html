@@ -8,7 +8,7 @@
       <c-slot name="lead">{{ page.title_args.lead }}</c-slot>
     </c-mvp.page.title>
     {% if page_obj.paginator.count %}
-      <c-mvp.card tight only>
+      <c-card only><c-card.body tight>
         <c-list only>
           {% for follow in page_obj %}
             {% with followed=follow.follow_object %}
@@ -24,15 +24,15 @@
             {% endwith %}
           {% endfor %}
         </c-list>
-      </c-mvp.card>
+      </c-card.body></c-card>
       <c-mvp.page.list.footer :page_obj="page_obj" size="sm" />
     {% else %}
-      <c-mvp.card only>
+      <c-card only><c-card.body>
         <c-mvp.page.list.empty icon="activity.following"
                                heading="{% trans "You follow nothing yet" %}"
                                message="{% trans "Use Follow next to a person or a thing to see what they do in your feed." %}"
                                only />
-      </c-mvp.card>
+      </c-card.body></c-card>
     {% endif %}
   </c-mvp.page>
 {% endblock account.content %}

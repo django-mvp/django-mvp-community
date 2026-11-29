@@ -6,7 +6,9 @@
 {% followers_of object as followers %}
 {% with count=followers.count people=followers|slice:":8" %}
   {% blocktrans count counter=count asvar heading %}{{ counter }} follower{% plural %}{{ counter }} followers{% endblocktrans %}
-  <c-mvp.card title="{% if not plain %}{{ heading }}{% endif %}" tight only>
+  <c-card only>
+    {% if not plain %}<c-card.header title="{{ heading }}" />{% endif %}
+    <c-card.body tight>
     {% if people %}
       <c-list only>
         {% for person in people %}
@@ -21,5 +23,6 @@
     {% else %}
       <c-mvp.text muted size="sm" class="px-4 py-3" only>{% trans "Nobody follows this yet." %}</c-mvp.text>
     {% endif %}
-  </c-mvp.card>
+    </c-card.body>
+  </c-card>
 {% endwith %}

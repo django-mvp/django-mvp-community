@@ -20,7 +20,9 @@
   {% if outcome == "confirm" %}{% trans "Email to turn off" as card_title %}{% else %}{% trans "Turned off by email" as card_title %}{% endif %}
   {% trans "Notifications on the site stay as they are." as still_on_site %}
   {% if types %}
-    <c-mvp.card title="{{ card_title }}" only>
+    <c-card only>
+      <c-card.header title="{{ card_title }}" />
+      <c-card.body>
       {% for type in types %}
         <div class="py-2 {% if not forloop.first %}border-t border-base-200{% endif %}">
           <span class="font-medium">{{ type.name }}</span>
@@ -28,7 +30,8 @@
         </div>
       {% endfor %}
       <c-mvp.text muted size="sm" :text="still_on_site" only />
-    </c-mvp.card>
+      </c-card.body>
+    </c-card>
   {% endif %}
   {% if outcome == "confirm" %}
     <form method="post" class="flex flex-wrap gap-2 pt-4">
