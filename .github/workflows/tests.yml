@@ -20,7 +20,7 @@ on:
 
 jobs:
   call-tests:
-    uses: django-mvp/shared/.github/workflows/tests.yml@v0.6.0
+    uses: django-mvp/shared/.github/workflows/tests.yml@v0.7.0
     with:
       coverage-package: mvp_community
       # Some of this package's guarantees can only be measured in a real
