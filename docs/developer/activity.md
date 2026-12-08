@@ -60,7 +60,7 @@ Install the extra, add two apps, register your models, add one icon set and incl
    python manage.py migrate
    ```
 
-Signed in, the Account Center now has a Following entry and a card. No feed exists yet: you mount one, as described under [Mount a feed](#mount-a-feed).
+Signed in, the Account Center now has a Following entry, under the sidebar heading "Community", and a card that opens the following page wherever it is clicked. No feed exists yet: you mount one, as described under [Mount a feed](#mount-a-feed).
 
 ## Register the models that take part
 

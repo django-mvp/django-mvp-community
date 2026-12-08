@@ -22,6 +22,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- The Notifications and Following cards on the Account Center landing page are links as a whole: a click anywhere on a card opens its page, and the cards no longer draw a "Manage notifications" or "Manage following" button. A project that replaced either card by shipping a component of the same name is unaffected.
+
+### Fixed
+
+- The Notifications and Following entries in the Account Center sidebar sit under a heading of their own, "Community". They used to be added with no heading, so they were drawn under whichever heading another app had added before them.
+
 ## [v0.1.8] - 2026-12-06
 
 ## [v0.1.7] - 2026-12-02
