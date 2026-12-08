@@ -1,12 +1,9 @@
-{# @description The Account Center card that leads to the notification preferences page: a sentence and a button. Replace it by shipping a component of the same name. #}
+{# @description The Account Center card that leads to the notification preferences page: a sentence, and a click anywhere on the card opens the page. Replace it by shipping a component of the same name. #}
 {% load i18n %}
 {% url "mvp_community_notifications:preferences" as notification_preferences_url %}
-<c-card>
+<c-card href="{{ notification_preferences_url }}" label="{% trans "Notifications" %}">
   <c-card.header title="{% trans "Notifications" %}" icon="notifications" />
   <c-card.body>
     <c-mvp.text>{% trans "Choose which notifications you receive, and where." %}</c-mvp.text>
   </c-card.body>
-  <c-card.footer>
-    <c-button href="{{ notification_preferences_url }}" variant="primary" size="sm">{% trans "Manage notifications" %}</c-button>
-  </c-card.footer>
 </c-card>

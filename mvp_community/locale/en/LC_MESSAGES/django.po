@@ -156,10 +156,6 @@ msgstr ""
 msgid "See everyone and everything you follow, and stop following any of it."
 msgstr ""
 
-#: mvp_community/templates/cotton/mvp_community/activity/following_card.html:7
-msgid "Manage following"
-msgstr ""
-
 #: mvp_community/templates/cotton/mvp_community/activity/recent.html:26
 msgid "View all activity"
 msgstr ""
@@ -173,10 +169,6 @@ msgstr[1] ""
 
 #: mvp_community/templates/cotton/mvp_community/notifications/item.html:9
 msgid "Unread:"
-msgstr ""
-
-#: mvp_community/templates/cotton/mvp_community/notifications/preferences_card.html:7
-msgid "Manage notifications"
 msgstr ""
 
 #: mvp_community/templates/cotton/mvp_community/notifications/push_card.html:9

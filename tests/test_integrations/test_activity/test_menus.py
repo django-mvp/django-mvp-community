@@ -31,7 +31,7 @@ django.setup()
 from mvp.menus import AccountCenterMenu, AppMenu
 
 print([child.name for child in AppMenu.children])
-print([child.name for child in AccountCenterMenu.children])
+print([item.name for item in AccountCenterMenu.descendants])
 """
 
 

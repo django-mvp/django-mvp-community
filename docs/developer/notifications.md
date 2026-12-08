@@ -72,7 +72,7 @@ Install the extra, add four settings and include the URLs.
    python manage.py migrate
    ```
 
-Signed in, the bell now appears in the header, and the Account Center has a Notifications entry and a card. The routes are listed under [Pages and routes](#pages-and-routes).
+Signed in, the bell now appears in the header, and the Account Center has a Notifications entry, under the sidebar heading "Community", and a card that opens the preferences page wherever it is clicked. The routes are listed under [Pages and routes](#pages-and-routes).
 
 ## Send notifications by email
 
