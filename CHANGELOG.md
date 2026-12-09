@@ -24,6 +24,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Requires django-mvp 0.47 (`>=0.47.0,<0.48`). Update django-mvp together with this package.
 - The Notifications and Following cards on the Account Center landing page are links as a whole: a click anywhere on a card opens its page, and the cards no longer draw a "Manage notifications" or "Manage following" button. A project that replaced either card by shipping a component of the same name is unaffected.
 
 ### Fixed
