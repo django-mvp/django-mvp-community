@@ -1002,7 +1002,7 @@ wheels = [
 
 [[package]]
 name = "django-mvp"
-version = "0.46.0"
+version = "0.47.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "coloraide" },
@@ -1022,9 +1022,9 @@ dependencies = [
     { name = "modelsearch" },
     { name = "tinycss2" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/1c/d2/5e647438b513cad3be03fec86058783126f6aaaff0a6c00c892db8268d64/django_mvp-0.46.0.tar.gz", hash = "sha256:0e588a19279a664d8adec9a539d0fbcdbee76699b578d644c529a37055e5d077", size = 403293, upload-time = "2026-12-05T10:16:53.711Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/92/a5/a1acd6896d3518405aff5d7dca73607c2e776efb8ae5a6298a3f8986e220/django_mvp-0.47.0.tar.gz", hash = "sha256:09a4e69da0bd0b1484657cffdc44654fc2bd41f270ba83f7ab08866baf3514b6", size = 403314, upload-time = "2026-12-08T23:58:43.671Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/f3/0f/6626b55b0feabe67f92f45d46e88b8e674bd8633502be5a0e2cf1c8b342b/django_mvp-0.46.0-py3-none-any.whl", hash = "sha256:13cd9dfcedc1cc1dd10387f53785993149c0258cecaaf5a082320bb02cc2785a", size = 480988, upload-time = "2026-12-05T10:16:52.173Z" },
+    { url = "https://files.pythonhosted.org/packages/08/43/4c02336642eb0c6a610b97afd256349bf508291c0d01a91af18a3903d448/django_mvp-0.47.0-py3-none-any.whl", hash = "sha256:b270dd79b631ac6dee307d56cd59c7efccc4e8520ad3fc8ac1a37bff4d9f3f34", size = 481006, upload-time = "2026-12-08T23:58:42.212Z" },
 ]
 
 [[package]]
@@ -1071,7 +1071,7 @@ requires-dist = [
     { name = "django-anymail", marker = "extra == 'mail'", specifier = ">=13" },
     { name = "django-generic-notifications", marker = "extra == 'notifications'", specifier = ">=2.4" },
     { name = "django-generic-notifications", marker = "extra == 'push'", specifier = ">=2.4" },
-    { name = "django-mvp", specifier = ">=0.46.0,<0.47" },
+    { name = "django-mvp", specifier = ">=0.47.0,<0.48" },
     { name = "django-post-office", marker = "extra == 'mail'", specifier = ">=3.12" },
     { name = "django-push-notifications", extras = ["wp"], marker = "extra == 'push'", specifier = ">=3.3" },
     { name = "py-vapid", marker = "extra == 'push'", specifier = ">=1.9" },
