@@ -7,13 +7,17 @@ from pathlib import Path
 import pytest
 import requests
 from django.contrib.messages import get_messages
+from django.core import signing
+from django.test import Client
 from django.urls import reverse
 from generic_notifications.registry import registry
 from push_notifications.models import WebPushDevice
 
+from mvp_community.integrations.push import actions
+from mvp_community.integrations.push.actions import read_token
 from mvp_community.integrations.push.channels import PushChannel
 from mvp_community.integrations.push.views import SUBSCRIPTION_LIMIT
-from tests.factories import AUTH, P256DH, PushSubscriptionFactory, urlsafe
+from tests.factories import AUTH, P256DH, PushSubscriptionFactory, UserFactory, urlsafe
 
 SUBSCRIBE_URL = "/notifications/push/subscribe/"
 OVERRIDES = Path(__file__).resolve().parent.parent.parent / "templates" / "overrides"
@@ -336,3 +340,89 @@ class TestSubscribeViewLimit:
         post(client, body())
 
         assert WebPushDevice.objects.count() == SUBSCRIPTION_LIMIT + 1
+
+
+class TestMarkReadView:
+    @pytest.fixture
+    def read_url(self, notification):
+        return reverse("mvp_community_push:read", args=[read_token(notification)])
+
+    def test_a_good_token_marks_the_notification_read_without_a_session(
+        self, client, notification, read_url
+    ) -> None:
+        response = client.post(read_url)
+
+        notification.refresh_from_db()
+        assert response.status_code == 204
+        assert notification.read is not None
+
+    def test_it_needs_no_csrf_token(self, notification, read_url) -> None:
+        enforcing = Client(enforce_csrf_checks=True)
+
+        assert enforcing.post(read_url).status_code == 204
+
+    def test_a_notification_already_read_keeps_its_time(
+        self, client, notification, read_url
+    ) -> None:
+        client.post(read_url)
+        notification.refresh_from_db()
+        first = notification.read
+
+        response = client.post(read_url)
+
+        notification.refresh_from_db()
+        assert response.status_code == 204
+        assert notification.read == first
+
+    def test_a_forged_token_is_a_404_and_changes_nothing(
+        self, client, notification
+    ) -> None:
+        forged = signing.dumps(
+            {"n": notification.pk, "u": notification.recipient_id}, salt="forged"
+        )
+
+        response = client.post(reverse("mvp_community_push:read", args=[forged]))
+
+        notification.refresh_from_db()
+        assert response.status_code == 404
+        assert notification.read is None
+
+    def test_an_expired_token_is_a_404_and_changes_nothing(
+        self, client, notification, read_url, monkeypatch
+    ) -> None:
+        monkeypatch.setattr(actions, "READ_MAX_AGE", -1)
+
+        response = client.post(read_url)
+
+        notification.refresh_from_db()
+        assert response.status_code == 404
+        assert notification.read is None
+
+    def test_a_token_for_another_recipient_is_a_404_and_changes_nothing(
+        self, client, notification
+    ) -> None:
+        token = signing.dumps(
+            {"n": notification.pk, "u": UserFactory().pk}, salt=actions.READ_SALT
+        )
+
+        response = client.post(reverse("mvp_community_push:read", args=[token]))
+
+        notification.refresh_from_db()
+        assert response.status_code == 404
+        assert notification.read is None
+
+    def test_a_token_for_a_notification_that_is_gone_is_a_404(
+        self, client, notification, read_url
+    ) -> None:
+        notification.delete()
+
+        assert client.post(read_url).status_code == 404
+
+    def test_a_get_is_refused_and_changes_nothing(
+        self, client, notification, read_url
+    ) -> None:
+        response = client.get(read_url)
+
+        notification.refresh_from_db()
+        assert response.status_code == 405
+        assert notification.read is None

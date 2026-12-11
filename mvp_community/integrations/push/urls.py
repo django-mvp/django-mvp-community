@@ -15,5 +15,10 @@ urlpatterns = [
     path(
         "notifications/push/subscribe/", views.SubscribeView.as_view(), name="subscribe"
     ),
+    path(
+        "notifications/push/read/<str:token>/",
+        views.MarkReadView.as_view(),
+        name="read",
+    ),
     path("notifications/push/<int:pk>/stop/", views.StopView.as_view(), name="stop"),
 ]
