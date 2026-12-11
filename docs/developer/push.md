@@ -108,6 +108,49 @@ class ReplyReceived(NotificationType):
     push_icon = "brand/reply-icon.png"
 ```
 
+### Show a large image
+
+A type gives each push a large image by overriding `get_push_image`, which receives the notification and returns a static path, a URL or `None`:
+
+```python
+@register
+class ReplyReceived(NotificationType):
+    key = "reply_received"
+    name = "Replies"
+
+    def get_push_image(self, notification):
+        return notification.metadata.get("image")
+```
+
+The image is sent as an absolute address, built as the icon is. A type without the method, or a notification it gives no image for, sends its push as before. Desktop Chrome and Edge draw the image at 4:3, and Android crops it, so use an image at 4:3 that is at least 1350 pixels wide. Firefox, macOS and iPhone draw no large image and show the push without it.
+
+### Add buttons
+
+Name a type's buttons in `push_actions`, or choose them for each notification by overriding `get_push_actions(self, notification)`. There are three kinds, all in `mvp_community.integrations.push.actions`:
+
+| Button | What pressing it does |
+|---|---|
+| `OPEN` | Opens the notification, which marks it read. |
+| `MARK_READ` | Marks the notification read without opening the site. |
+| `LinkAction(title, url)` | Opens an address of its own and marks the notification read. `url` is a path, or a callable that takes the notification and returns one. |
+
+```python
+from mvp_community.integrations.push.actions import MARK_READ, OPEN, LinkAction
+
+
+@register
+class NewFollower(NotificationType):
+    key = "new_follower"
+    name = "New followers"
+    push_actions = [LinkAction("View profile", lambda notification: notification.url), MARK_READ]
+```
+
+Browsers draw at most two buttons, so only the first two are sent. Safari, macOS and iPhone draw buttons in few or no places, and tapping the push opens the notification there. Each button is named by its place in the list, so two link buttons on one push stay apart. Every push also carries a `tag` that names its notification, so a second push about it replaces the first instead of stacking.
+
+Django's system check `mvp_community.W001` warns about a type naming more than two buttons, and `mvp_community.W002` about a link button whose address has a host, since the site's own pages are given as paths.
+
+Mark as read posts to a signed address that is sent with the push as `read_url`. The service worker posts to it without a session, because the browser may not be signed in and the request comes from a worker. The address names one notification and its recipient and nothing else, lasts 30 days, and answers 404 when it is forged, expired or names a notification that is not the recipient's. It refuses GET. Signing out everywhere does not revoke an address that was already sent: it can only mark one notification read, so the exposure is small, and a person who wants no further push turns push off instead.
+
 A push service that is slow, refuses the message or no longer knows the browser does not stop the others or fail the code that sent the notification. `PushChannel` writes each failure to the `logger` of `mvp_community.integrations.push.channels` at warning level, and goes on to the person's next browser. A browser the push service reports as gone is retired by django-push-notifications.
 
 ## The preferences page
@@ -136,8 +179,9 @@ The push routes are included at the root, with the namespace `mvp_community_push
 | `worker` | `notifications/push/worker.js` | The service worker. Served signed out, with a JavaScript content type, and revalidated on each load. |
 | `subscribe` | `notifications/push/subscribe/` | Stores a browser's subscription for the signed-in person and sends a test push. |
 | `stop` | `notifications/push/<pk>/stop/` | Deletes one of the signed-in person's own subscriptions. |
+| `read` | `notifications/push/read/<token>/` | Marks one notification read from a push's Mark as read button. Signed, needs no session, POST only. |
 
-The views behind the routes are `WorkerView`, `SubscribeView` and `StopView` in `mvp_community.integrations.push.views`. `SubscribeView` reads the JSON a browser's push manager produces and answers 204, or 400 with nothing stored when the endpoint, the `p256dh` key or the `auth` secret is missing or malformed. The key must decode to 65 bytes and the secret to 16. When the browser had to drop a subscription made with an earlier key, it sends that endpoint as `previous`, and the person's row for it is deleted. A person keeps at most `SUBSCRIPTION_LIMIT` subscriptions, 20, since every notification is sent to each of them: storing one more deletes their oldest. It accepts an endpoint only when `is_push_endpoint` in `mvp_community.integrations.push.subscriptions` says it is on a push service the major browsers use: `fcm.googleapis.com`, `updates.push.services.mozilla.com`, `web.push.apple.com`, or a host ending in `.notify.windows.com` or `.push.apple.com`. An endpoint longer than 1024 characters, or whose host is anything but a plain DNS name, is refused as well. Anything else is refused, so a signed-in person cannot make your server post to an address of their choosing.
+The views behind the routes are `WorkerView`, `SubscribeView`, `StopView` and `MarkReadView` in `mvp_community.integrations.push.views`. `SubscribeView` reads the JSON a browser's push manager produces and answers 204, or 400 with nothing stored when the endpoint, the `p256dh` key or the `auth` secret is missing or malformed. The key must decode to 65 bytes and the secret to 16. When the browser had to drop a subscription made with an earlier key, it sends that endpoint as `previous`, and the person's row for it is deleted. A person keeps at most `SUBSCRIPTION_LIMIT` subscriptions, 20, since every notification is sent to each of them: storing one more deletes their oldest. It accepts an endpoint only when `is_push_endpoint` in `mvp_community.integrations.push.subscriptions` says it is on a push service the major browsers use: `fcm.googleapis.com`, `updates.push.services.mozilla.com`, `web.push.apple.com`, or a host ending in `.notify.windows.com` or `.push.apple.com`. An endpoint longer than 1024 characters, or whose host is anything but a plain DNS name, is refused as well. Anything else is refused, so a signed-in person cannot make your server post to an address of their choosing.
 
 `Browser.from_user_agent` in the same module reads a browser's `family`, `place` and `kind` (`phone`, `tablet` or `computer`) from a user agent string, and its `label` is the translated name, such as "Chrome on Android".
 
@@ -170,4 +214,4 @@ Register the subclass from `AppConfig.ready()`, after the push extra has started
 
 The card registers a service worker of its own, served from the `worker` route. Its scope is the address it is served from, so it does not take over the site's pages, and a worker your project registers at the site root is not replaced.
 
-To change what the worker does, ship a template named `mvp_community/push/worker.js` in your project. It replaces the package's, as any template of the package can be replaced, and has to handle the `push` event and the `notificationclick` event itself. To change the card, ship a Cotton component named `mvp_community/notifications/push_card.html` in the same way. The card's context is built by `card_context` in `mvp_community.integrations.push.subscriptions`: the person's active `subscriptions`, newest first, each with a `reader`, the `Browser` read from its stored user agent, `just_turned_on` (true once, on the page shown after push was turned on), the `application_server_key` the browser subscribes with, and the `worker_url` and `subscribe_url` the card's script uses.
+To change what the worker does, ship a template named `mvp_community/push/worker.js` in your project. It replaces the package's, as any template of the package can be replaced, and has to handle the `push` event and the `notificationclick` event itself, including the image, the buttons, the tag and the read address described above. To change the card, ship a Cotton component named `mvp_community/notifications/push_card.html` in the same way. The card's context is built by `card_context` in `mvp_community.integrations.push.subscriptions`: the person's active `subscriptions`, newest first, each with a `reader`, the `Browser` read from its stored user agent, `just_turned_on` (true once, on the page shown after push was turned on), the `application_server_key` the browser subscribes with, and the `worker_url` and `subscribe_url` the card's script uses.

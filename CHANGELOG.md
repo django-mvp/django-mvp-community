@@ -22,7 +22,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- A notification type can give each push a large image, by overriding `get_push_image(self, notification)` to return a static path, a URL or `None`. A type that does not sends its push as before.
+- A notification type can put up to two buttons on its push, with `push_actions` or `get_push_actions(self, notification)`: `OPEN`, `MARK_READ`, which marks the notification read without opening the site, and `LinkAction(title, url)`. Each push also carries a tag so a repeat replaces the earlier one. Django's system checks warn about a type naming more than two buttons and a link button whose address has a host.
+- A notification type can declare `realtime_only = True` to send its email at once, whatever frequency a person stored before. The preferences page shows "Email · Always as it happens" for it, and for every type with a required channel, where it offered no choice and did not say why.
+- The demo has a Push previews page that draws each type's push on Windows, Android, macOS and iPhone from the payload the site sends.
+
 ### Changed
+
+- Upgrading projects register the new icon `notifications.realtime` in `EASY_ICONS`, as the other notification icons are, for example `"notifications.realtime": "bi bi-lightning-charge"`. The preferences page draws it with the mail extra, and Django's system check `mvp_community.W003` warns when it is missing.
+- A project that overrides the push service worker template adds the image, the buttons, the tag and the read address to its own, as the push guide describes. The package's worker handles all four.
 
 - Requires django-mvp 0.50 (`>=0.50.0,<0.51`). Update django-mvp together with this package.
 

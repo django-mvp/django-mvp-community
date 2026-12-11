@@ -180,6 +180,43 @@ email off for every type the digest gathered.
 
 ---
 
+### User Story 4 - A developer sends a type's email only as it happens (Priority: P2)
+
+A developer whose project has a notification that is worthless by the time a digest arrives, such
+as a reminder for an appointment in an hour, declares on its type that its email is always sent at
+once. A person who chose a daily digest for it before it was declared still gets each one as it
+happens, and the preferences page says so instead of offering a choice of how often. The person
+can still turn the email off, which a required channel does not allow.
+
+**Why this priority**: A type with a required channel is the only way to get an immediate email
+today, and it forces the email on every person. Reminders need the timing without the compulsion.
+
+**Independent Test**: Declare the type, store a daily digest for a person who then turns nothing
+else off, send them a notification of it, and find one email straight away. Turn email off for
+the type and send another, and find none.
+
+**Acceptance Scenarios**:
+
+1. **Given** a notification type declared to send its email only as it happens, **When** a person
+   has email on for it and a notification of it arrives, **Then** the email is sent straight away.
+2. **Given** such a type and a person whose stored choice for it is a daily or weekly digest,
+   **When** a notification of it arrives, **Then** the email is still sent straight away and not
+   gathered into a digest.
+3. **Given** such a type and a person who has turned email off for it, **When** a notification of
+   it arrives, **Then** no email is sent.
+4. **Given** a person on their notification preferences page, **When** they look at such a type,
+   **Then** it offers no choice of how often and says its email always arrives as it happens.
+5. **Given** a person who turns email off for such a type, **When** they look at the page, **Then**
+   the line saying its email always arrives as it happens is shown as inactive, and it returns to
+   normal when they turn email back on.
+6. **Given** a notification type the host project always sends on some channel, **When** a person
+   opens their preferences, **Then** the page says its email always arrives as it happens, where
+   it offered no choice and gave no reason before.
+7. **Given** a project that has not registered the icon the line is drawn with, **When** the
+   project starts, **Then** Django's system checks warn that it is missing.
+
+---
+
 ### Edge Cases
 
 - A notification type the host project declares as always sent for email: its email has no
@@ -240,6 +277,15 @@ email off for every type the digest gathered.
   needed, sending the digests daily and weekly, and overriding the email templates.
 - **FR-015**: Every string the feature shows MUST be translatable.
 
+- **FR-018**: A notification type MUST be able to declare that its email is only sent as it
+  happens. Its email MUST then be sent at once whatever frequency is stored for the person, and
+  MUST NOT be sent to a person who has email off for it.
+- **FR-019**: The preferences page MUST offer no choice of how often for such a type, and for a
+  type the host project always sends on some channel, and MUST say its email always arrives as it
+  happens. The line MUST show as inactive while email is off for the type.
+- **FR-020**: When a type's email is sent at once and the icon the line is drawn with is not
+  registered, Django's system checks MUST warn that it is missing.
+
 ### Traceability
 
 | Story | Requirements |
@@ -247,6 +293,7 @@ email off for every type the digest gathered.
 | US1 | FR-001, FR-002, FR-003, FR-004, FR-006, FR-007, FR-008, FR-013, FR-014, FR-015, FR-017 |
 | US2 | FR-005, FR-006, FR-007, FR-015, FR-016 |
 | US3 | FR-009, FR-010, FR-011, FR-012, FR-013, FR-015 |
+| US4 | FR-018, FR-019, FR-020, FR-015 |
 
 ### Key Entities
 
