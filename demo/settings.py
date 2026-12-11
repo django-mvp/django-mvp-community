@@ -156,6 +156,8 @@ EASY_ICONS = {
             "notifications": "bi bi-bell",
             "notifications.preferences": "bi bi-sliders",
             "notifications.push": "bi bi-phone-vibrate",
+            "notifications.realtime": "bi bi-lightning-charge",
+            "push_preview": "bi bi-window-stack",
             "notifications.push.phone": "bi bi-phone",
             "notifications.push.tablet": "bi bi-tablet",
             "notifications.push.computer": "bi bi-laptop",

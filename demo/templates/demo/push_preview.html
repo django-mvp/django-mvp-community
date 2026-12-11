@@ -1,0 +1,261 @@
+{% extends "page_view.html" %}
+{% load static %}
+{% block page.content %}
+  <style>
+    /* The systems' own notification chrome, drawn closely enough to judge a push by. */
+    .pp-stage { display: grid; place-items: center; padding: 1.5rem 0.75rem; border-radius: var(--radius-box); }
+    .pp-stage-windows { background: linear-gradient(135deg, #1b3a5c, #2d5b85 55%, #4b7fa8); }
+    .pp-stage-android { background: linear-gradient(160deg, #dfe6ef, #c3cfdd); }
+    .pp-stage-macos { background: linear-gradient(135deg, #9b7fd1, #e59ab6 60%, #f5c49a); }
+    .pp-stage-iphone { background: linear-gradient(170deg, #263a5a, #5a3f6e 60%, #8f5a6a); }
+    .pp-toast { width: 100%; max-width: 364px; font-family: system-ui, "Segoe UI", Roboto, "Helvetica Neue", sans-serif; text-align: left; }
+    .pp-clamp-1 { display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
+    .pp-clamp-2 { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    .pp-clamp-3 { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+    .pp-clamp-4 { display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+    .pp-btn { cursor: pointer; border: 0; font: inherit; }
+    .pp-btn:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+
+    .pp-win { background: #2b2b2b; color: #fff; border-radius: 8px; box-shadow: 0 8px 24px rgb(0 0 0 / 0.35); border: 1px solid #3d3d3d; overflow: hidden; }
+    .pp-win-app { display: flex; align-items: center; gap: 0.5rem; padding: 0.6rem 0.75rem 0; font-size: 0.75rem; color: #c8c8c8; }
+    .pp-win-main { display: flex; gap: 0.75rem; padding: 0.6rem 0.75rem 0.75rem; }
+    .pp-win-image { width: 100%; aspect-ratio: 2 / 1; object-fit: cover; display: block; padding: 0 0.75rem; border-radius: 4px; }
+    .pp-win-actions { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 0.5rem; padding: 0.75rem; }
+    .pp-win-actions .pp-btn { background: #3b3b3b; color: #fff; border-radius: 4px; padding: 0.4rem 0.5rem; font-size: 0.8125rem; }
+    .pp-win-actions .pp-btn:hover { background: #474747; }
+
+    .pp-and { background: #f7f9fc; color: #1b1c1e; border-radius: 24px; box-shadow: 0 2px 10px rgb(0 0 0 / 0.12); overflow: hidden; padding: 0.9rem 1rem; }
+    .pp-and-app { display: flex; align-items: center; gap: 0.4rem; font-size: 0.75rem; color: #5b5f66; }
+    .pp-and-image { width: 100%; aspect-ratio: 2 / 1; object-fit: cover; border-radius: 12px; margin-top: 0.6rem; display: block; }
+    .pp-and-actions { display: flex; gap: 1.25rem; margin-top: 0.6rem; }
+    .pp-and-actions .pp-btn { background: none; color: #0b57d0; font-weight: 500; font-size: 0.875rem; padding: 0.25rem 0; }
+
+    .pp-mac { background: rgb(246 246 246 / 0.82); backdrop-filter: blur(20px); color: #1d1d1f; border-radius: 16px; box-shadow: 0 6px 20px rgb(0 0 0 / 0.18); padding: 0.7rem 0.8rem; display: flex; gap: 0.65rem; align-items: flex-start; position: relative; }
+    .pp-mac-options { position: relative; margin-left: auto; align-self: center; }
+    .pp-mac-options > summary { list-style: none; background: rgb(0 0 0 / 0.07); border-radius: 7px; padding: 0.25rem 0.6rem; font-size: 0.75rem; cursor: pointer; white-space: nowrap; }
+    .pp-mac-options > summary::-webkit-details-marker { display: none; }
+    .pp-mac-menu { position: absolute; right: 0; top: calc(100% + 4px); z-index: 2; background: #fff; border-radius: 8px; box-shadow: 0 6px 20px rgb(0 0 0 / 0.2); padding: 0.25rem; min-width: 9rem; }
+    .pp-mac-menu .pp-btn { display: block; width: 100%; text-align: left; background: none; padding: 0.3rem 0.6rem; border-radius: 5px; font-size: 0.8125rem; color: #1d1d1f; }
+    .pp-mac-menu .pp-btn:hover { background: #0a64d8; color: #fff; }
+
+    .pp-ios { background: rgb(245 245 245 / 0.72); backdrop-filter: blur(24px); color: #111; border-radius: 22px; padding: 0.7rem 0.8rem; display: flex; gap: 0.65rem; align-items: flex-start; box-shadow: 0 4px 16px rgb(0 0 0 / 0.15); }
+    .pp-ios-clock { color: #fff; text-align: center; font-family: system-ui, sans-serif; margin-bottom: 1.25rem; }
+    .pp-c-d6 { color: #d6d6d6; } .pp-c-a8 { color: #a8a8a8; } .pp-c-45 { color: #45474b; } .pp-c-6e { color: #6e6e73; } .pp-c-55 { color: #555; }
+    .pp-fs-15 { font-size: 0.9375rem; } .pp-fs-13 { font-size: 0.8125rem; } .pp-fs-12 { font-size: 0.75rem; }
+    .pp-r-9 { border-radius: 9px; } .pp-scroll { scroll-margin-top: 5rem; } .pp-minh { min-height: 1.25rem; }
+  </style>
+
+  {% if not push_on %}
+    <c-alert variant="info" soft class="mb-6">
+      <c-icon name="notifications.push" aria-hidden="true" only />
+      <span>
+        Push is not on in any of your browsers, so Send me this only adds the notification to the site.
+        Push can be turned on from a page served over HTTPS, or at localhost.
+        {% url "mvp_community_notifications:preferences" as preferences_url %}
+        <c-link href="{{ preferences_url }}">Notification preferences</c-link>
+      </span>
+    </c-alert>
+  {% endif %}
+
+  <c-mvp.section title="What each system shows" icon="push_preview">
+    <c-mvp.text>
+      A push carries the same message everywhere, and each system draws what it can of it.
+      Where the image or the buttons are left out, the push still arrives and tapping it opens the notification.
+    </c-mvp.text>
+    <c-card only><c-card.body tight>
+      <c-table aria-label="What each system shows of a push" only>
+        <thead>
+          <tr>
+            <th scope="col">System</th>
+            <th scope="col" class="text-center">Large image</th>
+            <th scope="col" class="text-center">Buttons</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><th scope="row" class="font-normal">Chrome and Edge on Windows</th><td class="text-center">Yes</td><td class="text-center">Two</td></tr>
+          <tr><th scope="row" class="font-normal">Chrome on Android</th><td class="text-center">Yes, when expanded</td><td class="text-center">Two, when expanded</td></tr>
+          <tr><th scope="row" class="font-normal">Firefox</th><td class="text-center">No</td><td class="text-center">Two</td></tr>
+          <tr><th scope="row" class="font-normal">Chrome on macOS</th><td class="text-center">No</td><td class="text-center">Under Options, in Alerts style</td></tr>
+          <tr><th scope="row" class="font-normal">Safari, iPhone and iPad</th><td class="text-center">No</td><td class="text-center">No</td></tr>
+        </tbody>
+      </c-table>
+    </c-card.body></c-card>
+  </c-mvp.section>
+
+  {% for preview in previews %}
+    {% with message=preview.message notification=preview.notification type=preview.type %}
+      <section id="{{ type.key }}" class="pp-scroll mt-6"
+               x-data="pushPreview({ readUrl: '{{ message.read_url|escapejs }}', read: {{ notification.read|yesno:'true,false' }}, sample: {{ preview.sample|yesno:'true,false' }} })">
+        <c-card only>
+          <c-card.header title="{{ type.name }}">
+            <c-slot name="end">
+              <form method="post" action="{% url 'send_push' type.key %}">
+                {% csrf_token %}
+                <c-button size="sm" type="submit" only>Send me this</c-button>
+              </form>
+            </c-slot>
+          </c-card.header>
+          <c-card.body>
+            <c-mvp.text muted tight size="sm" :text="type.description" only />
+            <div class="flex flex-wrap items-center gap-2 text-sm">
+              {% if message.image %}
+                <c-badge soft variant="primary" size="sm" text="Large image" only />
+              {% else %}
+                <c-badge ghost size="sm" text="No image" only />
+              {% endif %}
+              {% for action in preview.actions %}
+                <c-badge soft variant="primary" size="sm" text="Button: {{ action.title }}" only />
+              {% empty %}
+                <c-badge ghost size="sm" text="No buttons" only />
+              {% endfor %}
+              {% if type.realtime_only %}
+                <c-badge soft variant="accent" size="sm" text="Email always as it happens" only />
+              {% endif %}
+              <span class="ms-auto text-base-content/70" aria-live="polite">
+                <template x-if="sample"><span>A sample: you have none of these yet</span></template>
+                <template x-if="!sample && !read"><span><c-status variant="primary" size="sm" only /> Your latest is unread</span></template>
+                <template x-if="!sample && read"><span>Your latest is read</span></template>
+              </span>
+            </div>
+
+            <c-tabs box size="sm" class="mt-2">
+              <c-tabs.tab name="system-{{ type.key }}" text="Windows" active>
+                <div class="pp-stage pp-stage-windows mt-3">
+                  <div class="pp-toast pp-win" role="group" aria-label="The push on Windows">
+                    <div class="pp-win-app">
+                      <img src="{% static 'demo/push/browser.svg' %}" alt="" width="14" height="14">
+                      <span>Microsoft Edge</span>
+                      <span class="ms-auto">now</span>
+                    </div>
+                    <div class="pp-win-main">
+                      {% if message.icon %}<img src="{{ message.icon }}" alt="" width="48" height="48" class="rounded shrink-0">{% endif %}
+                      <div class="min-w-0">
+                        <div class="font-semibold text-sm pp-clamp-2">{{ message.title }}</div>
+                        <div class="text-sm pp-c-d6 pp-clamp-3">{{ message.body }}</div>
+                        <div class="text-xs pp-c-a8 mt-1">{{ request.get_host }}</div>
+                      </div>
+                    </div>
+                    {% if message.image %}<img class="pp-win-image" src="{{ message.image }}" alt="The push's large image">{% endif %}
+                    {% if preview.actions %}
+                      <div class="pp-win-actions">
+                        {% for action in preview.actions %}
+                          <button type="button" class="pp-btn" data-action="{{ action.action }}" data-url="{{ action.url|default:'' }}" data-open-url="{{ message.url }}" @click="press($el)">{{ action.title }}</button>
+                        {% endfor %}
+                      </div>
+                    {% endif %}
+                  </div>
+                </div>
+              </c-tabs.tab>
+              <c-tabs.tab name="system-{{ type.key }}" text="Android">
+                <div class="pp-stage pp-stage-android mt-3">
+                  <div class="pp-toast pp-and" role="group" aria-label="The push on Android, expanded">
+                    <div class="flex gap-3">
+                      <div class="min-w-0 flex-1">
+                        <div class="pp-and-app">
+                          <img src="{% static 'demo/push/browser.svg' %}" alt="" width="14" height="14">
+                          <span>Chrome · {{ request.get_host }} · now</span>
+                        </div>
+                        <div class="font-medium pp-fs-15 mt-1 pp-clamp-2">{{ message.title }}</div>
+                        <div class="text-sm pp-c-45 pp-clamp-4">{{ message.body }}</div>
+                      </div>
+                      {% if message.icon %}<img src="{{ message.icon }}" alt="" width="40" height="40" class="rounded-full shrink-0 self-start">{% endif %}
+                    </div>
+                    {% if message.image %}<img class="pp-and-image" src="{{ message.image }}" alt="The push's large image">{% endif %}
+                    {% if preview.actions %}
+                      <div class="pp-and-actions">
+                        {% for action in preview.actions %}
+                          <button type="button" class="pp-btn" data-action="{{ action.action }}" data-url="{{ action.url|default:'' }}" data-open-url="{{ message.url }}" @click="press($el)">{{ action.title }}</button>
+                        {% endfor %}
+                      </div>
+                    {% endif %}
+                  </div>
+                </div>
+                <c-mvp.text muted size="sm" tight>Shown expanded. Collapsed, Android shows the title and one line of text, and hides the image and buttons until the push is pulled down.</c-mvp.text>
+              </c-tabs.tab>
+              <c-tabs.tab name="system-{{ type.key }}" text="macOS">
+                <div class="pp-stage pp-stage-macos mt-3">
+                  <div class="pp-toast pp-mac" role="group" aria-label="The push on macOS">
+                    <img src="{% static 'demo/push/browser.svg' %}" alt="" width="34" height="34" class="shrink-0">
+                    <div class="min-w-0 flex-1">
+                      <div class="font-semibold pp-fs-13 pp-clamp-1">{{ message.title }}</div>
+                      <div class="pp-fs-12 pp-c-6e pp-clamp-1">{{ request.get_host }}</div>
+                      <div class="pp-fs-13 pp-clamp-2">{{ message.body }}</div>
+                    </div>
+                    {% if preview.actions %}
+                      <details class="pp-mac-options">
+                        <summary>Options</summary>
+                        <div class="pp-mac-menu">
+                          {% for action in preview.actions %}
+                            <button type="button" class="pp-btn" data-action="{{ action.action }}" data-url="{{ action.url|default:'' }}" data-open-url="{{ message.url }}" @click="press($el); $el.closest('details').open = false">{{ action.title }}</button>
+                          {% endfor %}
+                        </div>
+                      </details>
+                    {% elif message.icon %}
+                      <img src="{{ message.icon }}" alt="" width="34" height="34" class="rounded shrink-0">
+                    {% endif %}
+                  </div>
+                </div>
+                <c-mvp.text muted size="sm" tight>No large image on macOS. {% if preview.actions %}The buttons sit under Options when Chrome's notifications are set to Alerts in System Settings; as banners they are not shown.{% endif %}</c-mvp.text>
+              </c-tabs.tab>
+              <c-tabs.tab name="system-{{ type.key }}" text="iPhone">
+                <div class="pp-stage pp-stage-iphone mt-3">
+                  <div class="pp-toast">
+                    <div class="pp-ios-clock">
+                      <div class="text-sm opacity-80">Thursday 11 December</div>
+                      <div class="text-5xl font-semibold tracking-tight">14:32</div>
+                    </div>
+                    <div class="pp-ios" role="group" aria-label="The push on an iPhone">
+                      {% if message.icon %}<img src="{{ message.icon }}" alt="" width="38" height="38" class="pp-r-9 shrink-0">{% endif %}
+                      <div class="min-w-0 flex-1">
+                        <div class="flex gap-2">
+                          <span class="font-semibold pp-fs-15 pp-clamp-1 flex-1">{{ message.title }}</span>
+                          <span class="text-xs pp-c-55 shrink-0">now</span>
+                        </div>
+                        <div class="pp-fs-15 pp-clamp-4">{{ message.body }}</div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <c-mvp.text muted size="sm" tight>From the site added to the Home Screen. An iPhone shows no large image and no buttons: tapping the push opens the notification.</c-mvp.text>
+              </c-tabs.tab>
+            </c-tabs>
+            <div class="text-sm" aria-live="polite" x-show="said" x-text="said"></div>
+          </c-card.body>
+        </c-card>
+      </section>
+    {% endwith %}
+  {% endfor %}
+
+  <script>
+    document.addEventListener("alpine:init", () => {
+      Alpine.data("pushPreview", ({ readUrl, read, sample }) => ({
+        read,
+        sample,
+        said: "",
+        // Does what the service worker does when the same button is pressed on a real push.
+        async press(button) {
+          const kind = button.dataset.action;
+          if (kind === "mark_read") {
+            if (this.sample) {
+              this.said = "A sample is not a real notification, so there is nothing to mark read. Send me this makes one.";
+              return;
+            }
+            const response = await fetch(readUrl, { method: "POST", credentials: "omit" });
+            if (response.ok) {
+              this.read = true;
+              this.said = "Marked read, without opening the site. The bell's count goes down.";
+              document.body.dispatchEvent(new CustomEvent("notifications:changed"));
+            } else {
+              this.said = "That notification no longer exists, so nothing changed.";
+            }
+          } else if (kind === "link") {
+            if (!this.sample) await fetch(readUrl, { method: "POST", credentials: "omit" });
+            window.location.href = button.dataset.url;
+          } else {
+            window.location.href = button.dataset.openUrl;
+          }
+        },
+      }));
+    });
+  </script>
+{% endblock page.content %}

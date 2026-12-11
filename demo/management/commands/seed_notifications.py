@@ -8,6 +8,14 @@ from django.core.management.base import BaseCommand, CommandError
 from django.utils import timezone
 from generic_notifications.models import Notification, NotificationChannel
 
+# The large image a sample's push shows, by subject. A reply to a post with no
+# picture has none, so both kinds of push can be seen.
+IMAGES = {
+    "Anna replied to your question": "demo/push/walk.jpg",
+    "A1 Tenses has three new lessons": "demo/push/pottery.jpg",
+    "B1 Grammar was updated": "demo/push/lake.jpg",
+}
+
 # (type, subject, text, url, read)
 SAMPLES = [
     (
@@ -17,7 +25,14 @@ SAMPLES = [
         "/",
         False,
     ),
-    ("new_follower", "Marek Nowak started following you", "", "/", False),
+    ("new_follower", "Marek Nowak started following you", "", "/people/", False),
+    (
+        "appointment_reminder",
+        "Wheel session at 15:00",
+        "Studio 2, Kastanienallee 12. Bring an apron.",
+        "/",
+        False,
+    ),
     (
         "course_updated",
         "A1 Tenses has three new lessons",
@@ -78,6 +93,7 @@ class Command(BaseCommand):
                     subject=subject,
                     text=text,
                     url=url,
+                    metadata={"image": IMAGES[subject]} if subject in IMAGES else {},
                     read=now if read else None,
                 )
                 added = now - timedelta(minutes=7 + index * 95)
