@@ -14,12 +14,16 @@ from generic_notifications.registry import registry
 from post_office.models import STATUS, Email
 
 from demo.notifications import (
+    AppointmentReminder,
     CourseUpdated,
     NewFollower,
     ReplyReceived,
     SecurityNotice,
 )
-from mvp_community.integrations.notifications.channels import NotificationEmailChannel
+from mvp_community.integrations.notifications.channels import (
+    NotificationEmailChannel,
+    email_is_realtime_only,
+)
 from mvp_community.integrations.notifications.unsubscribe import UnsubscribeLink
 
 # The root element every branded email layout draws.
@@ -116,6 +120,44 @@ class TestNotificationEmailChannel:
         send_notification(recipient=person, notification_type=SecurityNotice)
 
         assert [email.to for email in Email.objects.all()] == [[person.email]]
+
+    def test_a_realtime_only_type_is_sent_at_once_whatever_frequency_is_stored(
+        self, person
+    ) -> None:
+        NotificationFrequencyPreference.objects.create(
+            user=person,
+            notification_type=AppointmentReminder.key,
+            frequency="daily",
+        )
+
+        send_notification(recipient=person, notification_type=AppointmentReminder)
+
+        assert [email.to for email in Email.objects.all()] == [[person.email]]
+
+    def test_a_realtime_only_type_is_not_sent_to_a_person_who_turned_email_off(
+        self, person
+    ) -> None:
+        NotificationTypeChannelPreference.objects.create(
+            user=person,
+            notification_type=AppointmentReminder.key,
+            channel="email",
+            enabled=False,
+        )
+
+        send_notification(recipient=person, notification_type=AppointmentReminder)
+
+        assert Email.objects.count() == 0
+
+
+class TestEmailIsRealtimeOnly:
+    def test_a_type_that_declares_it_is(self) -> None:
+        assert email_is_realtime_only(AppointmentReminder)
+
+    def test_a_type_with_a_required_channel_is(self) -> None:
+        assert email_is_realtime_only(SecurityNotice)
+
+    def test_a_type_that_does_neither_is_not(self) -> None:
+        assert not email_is_realtime_only(ReplyReceived)
 
 
 class TestRecipientLanguage:

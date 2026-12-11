@@ -1,0 +1,3 @@
+{# @description One button of a push as a preview draws it. Pressing it does what the service worker does for the same button on a real push. #}
+<c-vars action open_url />
+<button type="button" class="pp-btn" data-action="{{ action.action }}" data-url="{{ action.url|default:'' }}" data-open-url="{{ open_url }}" @click="press($el)">{{ action.title }}</button>

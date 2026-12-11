@@ -3,7 +3,6 @@
 from generic_notifications.types import NotificationType
 
 from demo.notifications import ReplyReceived, SecurityNotice
-
 from mvp_community.integrations.push.actions import (
     MARK_READ,
     OPEN,

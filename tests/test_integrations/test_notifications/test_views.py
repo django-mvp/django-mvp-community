@@ -20,7 +20,12 @@ from generic_notifications.registry import registry
 from generic_notifications.types import NotificationType
 from generic_notifications.utils import get_unread_count
 
-from demo.notifications import NewFollower, ReplyReceived, SecurityNotice
+from demo.notifications import (
+    AppointmentReminder,
+    NewFollower,
+    ReplyReceived,
+    SecurityNotice,
+)
 from mvp_community.integrations.notifications.unsubscribe import (
     UNSUBSCRIBE_SALT,
     UnsubscribeLink,
@@ -497,6 +502,24 @@ class TestPreferencesViewFrequency:
 
         assert f"{SecurityNotice.key}__frequency" not in page
         assert frequency_select(page, "reply_received")
+
+    def test_a_realtime_only_type_offers_no_choice_and_says_when_it_comes(
+        self, client, signed_in
+    ) -> None:
+        page = client.get(PREFERENCES_URL).content.decode()
+
+        assert f"{AppointmentReminder.key}__frequency" not in page
+        assert page.count("data-realtime-only") == 2
+
+    def test_a_type_with_a_required_channel_says_when_it_comes(
+        self, client, signed_in
+    ) -> None:
+        context = client.get(PREFERENCES_URL).context
+        rows = {row["notification_type"]: row for row in context["preferences"]}
+
+        assert rows[SecurityNotice]["email_realtime_only"]
+        assert rows[AppointmentReminder]["email_realtime_only"]
+        assert not rows[ReplyReceived]["email_realtime_only"]
 
     def test_the_row_keeps_the_choice_while_email_is_off(
         self, client, signed_in

@@ -76,9 +76,7 @@ class LinkAction(PushAction):
             The base payload with a ``url``.
         """
         message = super().payload(notification)
-        message["url"] = str(
-            self.url(notification) if callable(self.url) else self.url
-        )
+        message["url"] = str(self.url(notification) if callable(self.url) else self.url)
         return message
 
 

@@ -141,7 +141,7 @@
                     {% if preview.actions %}
                       <div class="pp-win-actions">
                         {% for action in preview.actions %}
-                          <button type="button" class="pp-btn" data-action="{{ action.action }}" data-url="{{ action.url|default:'' }}" data-open-url="{{ message.url }}" @click="press($el)">{{ action.title }}</button>
+                          <c-demo.push-button :action="action" :open-url="message.url" />
                         {% endfor %}
                       </div>
                     {% endif %}
@@ -166,7 +166,7 @@
                     {% if preview.actions %}
                       <div class="pp-and-actions">
                         {% for action in preview.actions %}
-                          <button type="button" class="pp-btn" data-action="{{ action.action }}" data-url="{{ action.url|default:'' }}" data-open-url="{{ message.url }}" @click="press($el)">{{ action.title }}</button>
+                          <c-demo.push-button :action="action" :open-url="message.url" />
                         {% endfor %}
                       </div>
                     {% endif %}
@@ -188,7 +188,7 @@
                         <summary>Options</summary>
                         <div class="pp-mac-menu">
                           {% for action in preview.actions %}
-                            <button type="button" class="pp-btn" data-action="{{ action.action }}" data-url="{{ action.url|default:'' }}" data-open-url="{{ message.url }}" @click="press($el); $el.closest('details').open = false">{{ action.title }}</button>
+                            <c-demo.push-button :action="action" :open-url="message.url" />
                           {% endfor %}
                         </div>
                       </details>
@@ -234,9 +234,13 @@
         read,
         sample,
         said: "",
-        // Does what the service worker does when the same button is pressed on a real push.
+        // Repeats what the service worker's notificationclick does for the same button on a
+        // real push, so the preview can be tried over plain HTTP where push cannot be turned on.
+        // Change one and the other follows.
         async press(button) {
           const kind = button.dataset.action;
+          // A button under macOS's Options closes the menu as it is pressed.
+          button.closest("details")?.removeAttribute("open");
           if (kind === "mark_read") {
             if (this.sample) {
               this.said = "A sample is not a real notification, so there is nothing to mark read. Send me this makes one.";

@@ -22,7 +22,7 @@ class ReplyReceived(NotificationType):
     push_actions = [OPEN, MARK_READ]
 
     def get_push_image(self, notification):
-        """The picture from the post that was replied to, when it had one."""
+        """Give the picture from the post that was replied to, when it had one."""
         return notification.metadata.get("image")
 
 
@@ -49,7 +49,7 @@ class CourseUpdated(NotificationType):
     push_actions = [LinkAction("Open course", "/"), MARK_READ]
 
     def get_push_image(self, notification):
-        """The course's cover."""
+        """Give the course's cover."""
         return notification.metadata.get("image", "demo/push/pottery.jpg")
 
 

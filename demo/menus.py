@@ -18,6 +18,11 @@ AppMenu.extend(
             extra_context={"label": "People and groups", "icon": "people"},
         ),
         MenuItem(
+            name="push_preview",
+            view_name="push_preview",
+            extra_context={"label": "Push previews", "icon": "push_preview"},
+        ),
+        MenuItem(
             name="feed",
             view_name="feed",
             extra_context={"label": "Your feed", "icon": "activity"},
