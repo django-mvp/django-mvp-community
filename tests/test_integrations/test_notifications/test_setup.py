@@ -163,6 +163,14 @@ class TestCheckRealtimeIcon:
 
         assert [warning.id for warning in warnings] == ["mvp_community.W003"]
 
+    def test_a_project_without_the_mail_extra_is_not(
+        self, realtime_only, settings, monkeypatch
+    ) -> None:
+        settings.EASY_ICONS = {}
+        monkeypatch.setattr(registry, "_channel_classes", {})
+
+        assert check_realtime_icon(app_configs=None) == []
+
     def test_a_project_with_no_such_type_is_not(self, monkeypatch, settings) -> None:
         monkeypatch.setattr(registry, "_type_classes", {})
         settings.EASY_ICONS = {}

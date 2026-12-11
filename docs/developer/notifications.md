@@ -63,7 +63,7 @@ Install the extra, add four settings and include the URLs.
    }
    ```
 
-   Django's system check `mvp_community.W003` warns when `notifications.realtime` is missing and a type sends its email as it happens. A project that upgrades registers it.
+   Django's system check `mvp_community.W003` warns when `notifications.realtime` is missing and a type sends its email as it happens. The page is still drawn without it, with the line's text and no icon. A project that upgrades registers it.
 
 5. Include the URLs at the root of your site, beside `mvp.urls`:
 

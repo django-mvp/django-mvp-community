@@ -20,7 +20,7 @@ from generic_notifications.models import Notification
 from generic_notifications.registry import registry
 from push_notifications.models import WebPushDevice
 
-from .actions import read_token_payload
+from .actions import ReadToken
 from .subscriptions import SESSION_KEY, Browser, is_push_endpoint
 
 NAME_LENGTH = 255
@@ -207,7 +207,7 @@ class MarkReadView(View):
             204 when the notification is now read, 404 when the token is not
             valid or the notification is gone.
         """
-        data = read_token_payload(token)
+        data = ReadToken.read(token)
         if data is None:
             return HttpResponse(status=404)
         pk, recipient = data

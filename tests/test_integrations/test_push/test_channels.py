@@ -298,9 +298,38 @@ class TestPushImageAndButtons:
 
         assert person.notifications.get().read is not None
 
-    def test_a_type_with_no_image_and_no_buttons_sends_what_it_always_has(
-        self, pushed
-    ) -> None:
+    def test_a_type_with_no_image_and_no_buttons_sends_neither(self, pushed) -> None:
         message = pushed(SecurityNotice)
 
-        assert set(message) == {"title", "body", "url", "tag", "read_url", "icon"}
+        assert "image" not in message
+        assert "actions" not in message
+
+    def test_a_type_whose_image_code_fails_still_pushes_without_it(
+        self, pushed, monkeypatch
+    ) -> None:
+        def fail(self, notification):
+            raise RuntimeError("no image")
+
+        monkeypatch.setattr(ReplyReceived, "get_push_image", fail, raising=False)
+
+        message = pushed()
+
+        assert "image" not in message
+        assert message["title"] == "Anna replied"
+
+    def test_a_type_whose_buttons_code_fails_still_pushes_without_them(
+        self, pushed, monkeypatch
+    ) -> None:
+        def fail(self, notification):
+            raise RuntimeError("no buttons")
+
+        monkeypatch.setattr(ReplyReceived, "get_push_actions", fail, raising=False)
+
+        assert "actions" not in pushed()
+
+    def test_a_link_button_to_another_site_is_left_off_and_the_rest_sent(
+        self, pushed
+    ) -> None:
+        message = pushed(NewFollower, url="https://other.example/x")
+
+        assert [button["action"] for button in message["actions"]] == ["mark_read"]

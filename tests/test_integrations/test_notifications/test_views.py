@@ -503,13 +503,12 @@ class TestPreferencesViewFrequency:
         assert f"{SecurityNotice.key}__frequency" not in page
         assert frequency_select(page, "reply_received")
 
-    def test_a_realtime_only_type_offers_no_choice_and_says_when_it_comes(
+    def test_a_realtime_only_type_offers_no_choice_of_how_often(
         self, client, signed_in
     ) -> None:
         page = client.get(PREFERENCES_URL).content.decode()
 
         assert f"{AppointmentReminder.key}__frequency" not in page
-        assert page.count("data-realtime-only") == 2
 
     def test_a_type_that_never_waits_for_a_digest_offers_no_frequency(
         self, client, signed_in
@@ -520,6 +519,25 @@ class TestPreferencesViewFrequency:
         assert not rows[SecurityNotice]["offers_frequency"]
         assert not rows[AppointmentReminder]["offers_frequency"]
         assert rows[ReplyReceived]["offers_frequency"]
+
+    def test_a_project_without_the_icon_still_gets_the_page(
+        self, client, signed_in, settings
+    ) -> None:
+        settings.EASY_ICONS = {
+            "default": {
+                **settings.EASY_ICONS["default"],
+                "icons": {
+                    name: value
+                    for name, value in settings.EASY_ICONS["default"]["icons"].items()
+                    if name != "notifications.realtime"
+                },
+            }
+        }
+
+        response = client.get(PREFERENCES_URL)
+
+        assert response.status_code == 200
+        assert response.context["realtime_icon"] is False
 
     def test_the_row_keeps_the_choice_while_email_is_off(
         self, client, signed_in

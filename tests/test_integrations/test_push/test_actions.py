@@ -1,5 +1,6 @@
 """The buttons a push carries, and the address Mark as read posts to."""
 
+import pytest
 from generic_notifications.types import NotificationType
 
 from demo.notifications import ReplyReceived, SecurityNotice
@@ -7,9 +8,8 @@ from mvp_community.integrations.push.actions import (
     MARK_READ,
     OPEN,
     LinkAction,
+    ReadToken,
     actions_for,
-    read_token,
-    read_token_payload,
 )
 
 
@@ -74,11 +74,22 @@ class TestPayload:
         assert link.payload(notification)["url"] == f"/n/{notification.pk}/"
 
 
+class TestLinkAddress:
+    @pytest.mark.parametrize(
+        "url", ["https://other.example/", "javascript:alert(1)", "//other.example/"]
+    )
+    def test_an_address_that_is_not_a_path_of_the_site_is_refused(
+        self, notification, url
+    ) -> None:
+        with pytest.raises(ValueError):
+            LinkAction("Away", url).payload(notification)
+
+
 class TestReadToken:
     def test_it_names_the_notification_and_its_recipient(self, notification) -> None:
-        token = read_token(notification)
+        token = ReadToken.sign(notification)
 
-        assert read_token_payload(token) == (notification.pk, notification.recipient_id)
+        assert ReadToken.read(token) == (notification.pk, notification.recipient_id)
 
     def test_a_forged_token_reads_as_nothing(self, notification) -> None:
-        assert read_token_payload("not-a-token") is None
+        assert ReadToken.read("not-a-token") is None

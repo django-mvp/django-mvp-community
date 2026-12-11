@@ -21,6 +21,7 @@ from generic_notifications.utils import get_notifications
 from mvp.views import MVPListView, MVPTemplateView
 
 from .channels import email_is_realtime_only
+from .checks import realtime_icon_registered
 from .unsubscribe import UnsubscribeLink
 
 FREQUENCY_LABELS = {
@@ -141,6 +142,7 @@ class PreferencesView(LoginRequiredMixin, MVPTemplateView):
                 row["notification_type"]
             )
         context["preferences"] = preferences
+        context["realtime_icon"] = realtime_icon_registered()
         context["channels"] = registry.get_all_channels()
         # How often an email comes means nothing without the email channel.
         email_registered = any(c.key == "email" for c in context["channels"])

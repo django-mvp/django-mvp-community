@@ -39,8 +39,13 @@ async function markRead(readUrl) {
   }
 }
 
-async function open(url) {
-  return clients.openWindow(new URL(url, self.location.origin).href);
+async function open(url, fallback) {
+  // A button opens pages of this site only, whatever address it was sent.
+  let target = new URL(url, self.location.origin);
+  if (target.origin !== self.location.origin) {
+    target = new URL(fallback || "/", self.location.origin);
+  }
+  return clients.openWindow(target.href);
 }
 
 self.addEventListener("notificationclick", (event) => {
@@ -52,7 +57,7 @@ self.addEventListener("notificationclick", (event) => {
     event.waitUntil(markRead(data.readUrl));
   } else if (kind === "link" && action) {
     // Opening the window comes first: browsers allow it only right after the click.
-    event.waitUntil(Promise.all([open(action.url), markRead(data.readUrl)]));
+    event.waitUntil(Promise.all([open(action.url, data.url), markRead(data.readUrl)]));
   } else {
     // The push itself, or its Open button: open the notification, which marks it read.
     event.waitUntil(open(data.url || "/"));

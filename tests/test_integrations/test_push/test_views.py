@@ -14,7 +14,7 @@ from generic_notifications.registry import registry
 from push_notifications.models import WebPushDevice
 
 from mvp_community.integrations.push import actions
-from mvp_community.integrations.push.actions import read_token
+from mvp_community.integrations.push.actions import ReadToken
 from mvp_community.integrations.push.channels import PushChannel
 from mvp_community.integrations.push.views import SUBSCRIPTION_LIMIT
 from tests.factories import AUTH, P256DH, PushSubscriptionFactory, UserFactory, urlsafe
@@ -345,7 +345,7 @@ class TestSubscribeViewLimit:
 class TestMarkReadView:
     @pytest.fixture
     def read_url(self, notification):
-        return reverse("mvp_community_push:read", args=[read_token(notification)])
+        return reverse("mvp_community_push:read", args=[ReadToken.sign(notification)])
 
     def test_a_good_token_marks_the_notification_read_without_a_session(
         self, client, notification, read_url
@@ -559,6 +559,17 @@ class TestWorkerInABrowser:
         assert [post["url"] for post in result["posted"]] == [
             "https://site.example" + READ_URL
         ]
+
+    def test_a_link_button_to_another_site_opens_the_notification_instead(
+        self, run
+    ) -> None:
+        elsewhere = [
+            {"action": "link", "title": "Away", "url": "https://evil.example/"}
+        ]
+
+        result = run(data={**CLICKED, "actions": elsewhere}, action="0:link")
+
+        assert result["opened"] == ["https://site.example/notifications/1/open/"]
 
     def test_a_push_with_no_read_address_has_nothing_to_post(self, run) -> None:
         result = run(data={**CLICKED, "readUrl": None}, action="1:mark_read")

@@ -132,7 +132,7 @@ Name a type's buttons in `push_actions`, or choose them for each notification by
 |---|---|
 | `OPEN` | Opens the notification, which marks it read. |
 | `MARK_READ` | Marks the notification read without opening the site. |
-| `LinkAction(title, url)` | Opens an address of its own and marks the notification read. `url` is a path, or a callable that takes the notification and returns one. |
+| `LinkAction(title, url)` | Opens an address of its own and marks the notification read. `url` is a path of the site, such as `/people/`, or a callable that takes the notification and returns one. Any other address, including a full URL, is refused: the button is left off and the failure is logged. |
 
 ```python
 from mvp_community.integrations.push.actions import MARK_READ, OPEN, LinkAction
@@ -142,14 +142,17 @@ from mvp_community.integrations.push.actions import MARK_READ, OPEN, LinkAction
 class NewFollower(NotificationType):
     key = "new_follower"
     name = "New followers"
-    push_actions = [LinkAction("View profile", lambda notification: notification.url), MARK_READ]
+    push_actions = [
+        LinkAction("View profile", lambda notification: f"/people/{notification.metadata['person']}/"),
+        MARK_READ,
+    ]
 ```
 
 Browsers draw at most two buttons, so only the first two are sent. Safari, macOS and iPhone draw buttons in few or no places, and tapping the push opens the notification there. Each button is named by its place in the list, so two link buttons on one push stay apart. Every push also carries a `tag` that names its notification, so a second push about it replaces the first instead of stacking.
 
-Django's system check `mvp_community.W001` warns about a type naming more than two buttons, and `mvp_community.W002` about a link button whose address has a host, since the site's own pages are given as paths.
+Django's system check `mvp_community.W001` warns about a type naming more than two buttons, and `mvp_community.W002` about a link button whose address has a host, since the site's own pages are given as paths. A type's own code that raises while a push is built, in `get_push_image`, `get_push_actions` or a link's callable, is logged at warning level and the push is sent without that image or button.
 
-A project that replaces `PushChannel` can reuse the pieces it is built from, all in `mvp_community.integrations.push`: `actions.actions_for(notification_type, notification)` gives the buttons a push carries, at most two, `actions.read_token(notification)` signs the address Mark as read posts to and `actions.read_token_payload(token)` reads it back, and `channels.absolute_address(path)` turns a static path or a URL into the absolute address the icon and the image are sent as. A button of a kind of your own subclasses `actions.PushAction`, whose `payload(notification)` gives what the worker is sent for it.
+A project that replaces `PushChannel` can reuse the pieces it is built from, all in `mvp_community.integrations.push`: `actions.actions_for(notification_type, notification)` gives the buttons a push carries, at most two, `actions.ReadToken.sign(notification)` signs the address Mark as read posts to and `actions.ReadToken.read(token)` reads it back, and `channels.absolute_address(path)` turns a static path or a URL into the absolute address the icon and the image are sent as. A button of a kind of your own subclasses `actions.PushAction`, whose `payload(notification)` gives what the worker is sent for it.
 
 Mark as read posts to a signed address that is sent with the push as `read_url`. The service worker posts to it without a session, because the browser may not be signed in and the request comes from a worker. The address names one notification and its recipient and nothing else, lasts 30 days, and answers 404 when it is forged, expired or names a notification that is not the recipient's. It refuses GET. Signing out everywhere does not revoke an address that was already sent: it can only mark one notification read, so the exposure is small, and a person who wants no further push turns push off instead.
 

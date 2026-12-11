@@ -60,8 +60,9 @@ class LinkAction(PushAction):
 
         Args:
             title: The button's text.
-            url: An address on the site, or a callable that takes the
-                notification and returns one.
+            url: A path on the site, such as ``/people/``, or a callable that
+                takes the notification and returns one. Any other address is
+                refused when the push is built, and the button is left off.
         """
         super().__init__("link", title)
         self.url = url
@@ -75,8 +76,14 @@ class LinkAction(PushAction):
         Returns:
             The base payload with a ``url``.
         """
+        url = str(self.url(notification) if callable(self.url) else self.url)
+        if not url.startswith("/") or url.startswith("//"):
+            raise ValueError(
+                f"A link button opens a page of the site, given as a path such "
+                f"as /people/, not {url!r}."
+            )
         message = super().payload(notification)
-        message["url"] = str(self.url(notification) if callable(self.url) else self.url)
+        message["url"] = url
         return message
 
 
@@ -84,39 +91,44 @@ OPEN = PushAction("open", _("Open"))
 MARK_READ = PushAction("mark_read", _("Mark as read"))
 
 
-def read_token(notification):
-    """Sign the address the Mark as read button posts to.
+class ReadToken:
+    """The signed address the Mark as read button posts to.
 
     The button is pressed from the service worker, which may run where the
     person is not signed in, so the token stands in for the session: it names
     the notification and its recipient and nothing else.
-
-    Args:
-        notification: The notification being pushed.
-
-    Returns:
-        A signed token.
     """
-    return signing.dumps(
-        {"n": notification.pk, "u": notification.recipient_id}, salt=READ_SALT
-    )
 
+    @staticmethod
+    def sign(notification):
+        """Sign a token for one notification.
 
-def read_token_payload(token):
-    """Read a Mark as read token.
+        Args:
+            notification: The notification being pushed.
 
-    Args:
-        token: The token from the address.
+        Returns:
+            A signed token.
+        """
+        return signing.dumps(
+            {"n": notification.pk, "u": notification.recipient_id}, salt=READ_SALT
+        )
 
-    Returns:
-        A ``(notification pk, recipient pk)`` pair, or None when the token is
-        forged or too old.
-    """
-    try:
-        data = signing.loads(token, salt=READ_SALT, max_age=READ_MAX_AGE)
-    except signing.BadSignature:
-        return None
-    return data.get("n"), data.get("u")
+    @staticmethod
+    def read(token):
+        """Read a token.
+
+        Args:
+            token: The token from the address.
+
+        Returns:
+            A ``(notification pk, recipient pk)`` pair, or None when the token
+            is forged or too old.
+        """
+        try:
+            data = signing.loads(token, salt=READ_SALT, max_age=READ_MAX_AGE)
+        except signing.BadSignature:
+            return None
+        return data.get("n"), data.get("u")
 
 
 def actions_for(notification_type, notification):

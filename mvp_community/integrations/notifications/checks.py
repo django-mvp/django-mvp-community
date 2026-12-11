@@ -55,13 +55,25 @@ def check_email_channel_named(app_configs, **kwargs):
     ]
 
 
+def realtime_icon_registered():
+    """Say whether the icon beside "Always as it happens" is in ``EASY_ICONS``.
+
+    Returns:
+        True when any renderer registers ``notifications.realtime``.
+    """
+    return any(
+        REALTIME_ICON in renderer.get("icons", {})
+        for renderer in getattr(settings, "EASY_ICONS", {}).values()
+    )
+
+
 @register()
 def check_realtime_icon(app_configs, **kwargs):
     """Warn when the icon beside "Always as it happens" is not registered.
 
-    The preferences page draws it for every type whose email is sent at once.
-    A project that upgraded from a version before the icon existed has not
-    registered it, and the page would fail to draw.
+    The preferences page draws it for every type whose email is sent at once,
+    and leaves it out when it is not registered. A project that upgraded from a
+    version before the icon existed has not registered it.
 
     Args:
         app_configs: The app configs being checked, which this check ignores.
@@ -71,16 +83,18 @@ def check_realtime_icon(app_configs, **kwargs):
         One warning when a type's email is sent at once and the icon is not
         registered, otherwise none.
     """
-    if not any(
+    try:
+        email_registered = issubclass(
+            registry.get_channel("email"), NotificationEmailChannel
+        )
+    except KeyError:
+        email_registered = False
+    if not email_registered or not any(
         email_is_realtime_only(notification_type)
         for notification_type in registry.get_all_types()
     ):
         return []
-    registered = any(
-        REALTIME_ICON in renderer.get("icons", {})
-        for renderer in getattr(settings, "EASY_ICONS", {}).values()
-    )
-    if not registered:
+    if not realtime_icon_registered():
         return [
             CheckWarning(
                 f"The icon {REALTIME_ICON!r} is not registered in EASY_ICONS.",

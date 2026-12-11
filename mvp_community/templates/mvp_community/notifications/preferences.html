@@ -79,7 +79,7 @@
                         <c-join class="transition-opacity" x-bind:class="email ? '' : 'opacity-50'" only>
                           <span class="join-item input input-xs w-auto text-base-content/70">{% trans "Email" %}</span>
                           <span class="join-item input input-xs w-auto gap-1" data-realtime-only>
-                            <c-icon name="notifications.realtime" aria-hidden="true" only />
+                            {% if realtime_icon %}<c-icon name="notifications.realtime" aria-hidden="true" only />{% endif %}
                             {% trans "Always as it happens" %}
                           </span>
                         </c-join>

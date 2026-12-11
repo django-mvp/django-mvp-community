@@ -18,7 +18,7 @@ from mvp.config import MVP_CONFIG
 from push_notifications.exceptions import WebPushError
 from push_notifications.models import WebPushDevice
 
-from .actions import actions_for, read_token
+from .actions import ReadToken, actions_for
 
 logger = logging.getLogger(__name__)
 
@@ -118,6 +118,38 @@ class PushChannel(BaseChannel):
         image = getter(notification_type(), notification)
         return absolute_address(image) if image else None
 
+    def actions(self, notification_type, notification):
+        """Give the payloads of the buttons a push carries.
+
+        A button that fails to build, because its type's code raised or its
+        address is not a path of the site, is logged and left off, so the
+        push is still sent.
+
+        Args:
+            notification_type: The type of the notification being pushed, or None.
+            notification: The notification being pushed.
+
+        Returns:
+            A list of button payloads, at most two.
+        """
+        try:
+            buttons = actions_for(notification_type, notification)
+        except Exception:  # A type's own code may fail in any way.
+            logger.warning("Push buttons failed for %s", notification.pk, exc_info=True)
+            return []
+        payloads = []
+        for button in buttons:
+            try:
+                payloads.append(button.payload(notification))
+            except Exception:  # A callable address may fail in any way.
+                logger.warning(
+                    "Push button %r failed for %s",
+                    button.key,
+                    notification.pk,
+                    exc_info=True,
+                )
+        return payloads
+
     def message(self, notification):
         """Build what the service worker shows for one notification, as a dict.
 
@@ -144,17 +176,18 @@ class PushChannel(BaseChannel):
                 ),
                 "tag": f"notification-{notification.pk}",
                 "read_url": reverse(
-                    "mvp_community_push:read", args=[read_token(notification)]
+                    "mvp_community_push:read", args=[ReadToken.sign(notification)]
                 ),
             }
-            actions = [
-                action.payload(notification)
-                for action in actions_for(notification_type, notification)
-            ]
+            actions = self.actions(notification_type, notification)
         icon = self.icon(notification_type)
         if icon:
             message["icon"] = icon
-        image = self.image(notification_type, notification)
+        try:
+            image = self.image(notification_type, notification)
+        except Exception:  # A type's own code may fail in any way.
+            logger.warning("Push image failed for %s", notification.pk, exc_info=True)
+            image = None
         if image:
             message["image"] = image
         if actions:
