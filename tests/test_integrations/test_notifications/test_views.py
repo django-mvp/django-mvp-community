@@ -511,15 +511,15 @@ class TestPreferencesViewFrequency:
         assert f"{AppointmentReminder.key}__frequency" not in page
         assert page.count("data-realtime-only") == 2
 
-    def test_a_type_with_a_required_channel_says_when_it_comes(
+    def test_a_type_that_never_waits_for_a_digest_offers_no_frequency(
         self, client, signed_in
     ) -> None:
         context = client.get(PREFERENCES_URL).context
         rows = {row["notification_type"]: row for row in context["preferences"]}
 
-        assert rows[SecurityNotice]["email_realtime_only"]
-        assert rows[AppointmentReminder]["email_realtime_only"]
-        assert not rows[ReplyReceived]["email_realtime_only"]
+        assert not rows[SecurityNotice]["offers_frequency"]
+        assert not rows[AppointmentReminder]["offers_frequency"]
+        assert rows[ReplyReceived]["offers_frequency"]
 
     def test_the_row_keeps_the_choice_while_email_is_off(
         self, client, signed_in

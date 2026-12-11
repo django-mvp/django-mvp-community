@@ -26,7 +26,7 @@
               <tbody>
                 {% for row in preferences %}
                   {# A type with a frequency row below it draws its rule under that row instead. #}
-                  {% if frequencies|length > 1 and row.offers_frequency or frequencies and row.email_realtime_only and row.channels.email and not row.channels.email.forbidden %}
+                  {% if frequencies|length > 1 and row.offers_frequency or frequencies and not row.offers_frequency and row.channels.email and not row.channels.email.forbidden %}
                     {% firstof "border-0" as cell_class %}
                   {% else %}
                     {% firstof "" as cell_class %}
@@ -72,7 +72,7 @@
                         <input type="hidden" name="{{ row.notification_type.key }}__frequency" value="{{ row.notification_frequency }}"{% if row.channels.email.enabled %} disabled{% endif %} x-bind:disabled="email" x-bind:value="frequency">
                       </td>
                     </tr>
-                  {% elif frequencies and row.email_realtime_only and row.channels.email and not row.channels.email.forbidden %}
+                  {% elif frequencies and not row.offers_frequency and row.channels.email and not row.channels.email.forbidden %}
                     {# A type whose email is never put in a digest: the row says when it comes, where the others offer a choice, so the missing choice is not a puzzle. It fades with the email toggle. #}
                     <tr x-data="{ email: {{ row.channels.email.enabled|yesno:'true,false' }}{% if row.channels.email.required %} || true{% endif %} }" @change.window="if ($event.target.name === '{{ row.notification_type.key|escapejs }}__email') email = $event.target.checked">
                       <td colspan="{{ channels|length|add:1 }}" class="pt-0">

@@ -137,9 +137,9 @@ class PreferencesView(LoginRequiredMixin, MVPTemplateView):
             # A type that declares realtime_only, or one the project always
             # sends on a channel, has its email sent as it happens: the page
             # says so in place of the choice of digest.
-            realtime = email_is_realtime_only(row["notification_type"])
-            row["offers_frequency"] = not realtime
-            row["email_realtime_only"] = realtime
+            row["offers_frequency"] = not email_is_realtime_only(
+                row["notification_type"]
+            )
         context["preferences"] = preferences
         context["channels"] = registry.get_all_channels()
         # How often an email comes means nothing without the email channel.
