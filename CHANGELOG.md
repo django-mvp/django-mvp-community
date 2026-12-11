@@ -22,6 +22,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [v0.2.0] - 2026-12-11
+
 ### Added
 
 - A notification type can give each push a large image, by overriding `get_push_image(self, notification)` to return a static path, a URL or `None`. A type that does not sends its push as before.
