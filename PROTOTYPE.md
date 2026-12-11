@@ -2,6 +2,8 @@
 
 Branch `prototype-push-delivery`. A reference for the rebuild. It is never merged.
 
+Record: https://github.com/django-mvp/django-mvp-community/issues/76
+
 Covers three issues:
 
 - [Show a large image in a push](https://github.com/django-mvp/django-mvp-community/issues/34)
