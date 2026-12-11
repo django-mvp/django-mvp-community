@@ -18,6 +18,8 @@ from mvp.config import MVP_CONFIG
 from push_notifications.exceptions import WebPushError
 from push_notifications.models import WebPushDevice
 
+from .actions import actions_for, read_token
+
 logger = logging.getLogger(__name__)
 
 BODY_LENGTH = 400
@@ -81,16 +83,48 @@ class PushChannel(BaseChannel):
             return None
         return Notification(url=icon).get_absolute_url()
 
-    def payload(self, notification):
-        """Build what the service worker shows for one notification.
+    def image(self, notification_type, notification):
+        """Give the address of the large image a push shows, or None.
+
+        A type gives one per notification from ``get_push_image(notification)``,
+        such as the picture from the post someone replied to. Each is a static
+        path or a URL, sent as an absolute address. Systems that draw no image
+        (macOS, iPhone, Firefox) show the push without it.
+
+        Args:
+            notification_type: The type of the notification being pushed, or None.
+            notification: The notification being pushed.
+
+        Returns:
+            An absolute URL, or None when the type gives no image.
+        """
+        getter = getattr(notification_type, "get_push_image", None)
+        if getter is None:
+            return None
+        image = getter(notification_type(), notification)
+        if not image:
+            return None
+        if not image.startswith(("http://", "https://", "/")):
+            image = static(image)
+        return Notification(url=image).get_absolute_url()
+
+    def message(self, notification):
+        """Build what the service worker shows for one notification, as a dict.
 
         Args:
             notification: The notification being pushed.
 
         Returns:
-            A JSON string with the ``title``, the ``body``, the ``url`` the
-            notification opens and, when there is one, the ``icon``.
+            A dict with the ``title``, the ``body``, the ``url`` the
+            notification opens, the ``tag`` that keeps one push per
+            notification, the ``read_url`` its Mark as read button posts to
+            and, when there are any, the ``icon``, the ``image`` and the
+            ``actions``.
         """
+        try:
+            notification_type = registry.get_type(notification.notification_type)
+        except KeyError:
+            notification_type = None
         with translation.override(self.recipient_language(notification.recipient)):
             message = {
                 "title": str(notification.get_subject()),
@@ -98,15 +132,35 @@ class PushChannel(BaseChannel):
                 "url": reverse(
                     "mvp_community_notifications:open", args=[notification.pk]
                 ),
+                "tag": f"notification-{notification.pk}",
+                "read_url": reverse(
+                    "mvp_community_push:read", args=[read_token(notification)]
+                ),
             }
-        try:
-            notification_type = registry.get_type(notification.notification_type)
-        except KeyError:
-            notification_type = None
+            actions = [
+                action.payload(notification)
+                for action in actions_for(notification_type, notification)
+            ]
         icon = self.icon(notification_type)
         if icon:
             message["icon"] = icon
-        return json.dumps(message)
+        image = self.image(notification_type, notification)
+        if image:
+            message["image"] = image
+        if actions:
+            message["actions"] = actions
+        return message
+
+    def payload(self, notification):
+        """Build what the service worker shows for one notification.
+
+        Args:
+            notification: The notification being pushed.
+
+        Returns:
+            The ``message`` as a JSON string.
+        """
+        return json.dumps(self.message(notification))
 
     def deliver(self, subscription, payload):
         """Send one payload to one subscription, never raising.

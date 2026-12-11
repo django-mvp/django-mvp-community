@@ -24,4 +24,12 @@
         {% endif %}
       </c-button>
     </div>
+    {# A push's Mark as read button changes the count from the service worker: it says so here, and the bell refreshes. The bell is swapped on every refresh, so the listener is set once. #}
+    <script>
+      if (!window.mvpCommunityBellListening && "BroadcastChannel" in window) {
+        window.mvpCommunityBellListening = true;
+        new BroadcastChannel("mvp-community-notifications").onmessage = () =>
+          document.body.dispatchEvent(new CustomEvent("notifications:changed"));
+      }
+    </script>
 {% endif %}
