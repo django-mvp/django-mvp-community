@@ -57,8 +57,9 @@ def check_push_actions(app_configs, **kwargs):
     Browsers draw two buttons, so a type naming more has the rest dropped. A
     link button that opens another site would mark the notification read as
     it leaves the site. An address with a host is taken to be another site,
-    and the site's own pages are given as paths. A link worked out per notification by a callable is
-    not checked, because its address is only known when a push is sent.
+    and the site's own pages are given as paths. A link worked out per
+    notification by a callable is not checked, because its address is only
+    known when a push is sent.
 
     Args:
         app_configs: The app configs being checked, which this check ignores.

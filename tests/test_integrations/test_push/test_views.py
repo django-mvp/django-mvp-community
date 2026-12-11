@@ -439,10 +439,15 @@ async ([source, scenario]) => {
     self: {
       location: { origin: "https://site.example" },
       addEventListener: (name, handler) => { handlers[name] = handler; },
-      registration: { showNotification: async (title, options) => shown.push({ title, options }) },
+      registration: {
+        showNotification: async (title, options) => shown.push({ title, options }),
+      },
     },
     clients: { openWindow: async (url) => opened.push(url) },
-    fetch: async (url, init) => { posted.push({ url, method: init.method }); return { ok: scenario.fetchOk }; },
+    fetch: async (url, init) => {
+      posted.push({ url, method: init.method });
+      return { ok: scenario.fetchOk };
+    },
     BroadcastChannel: class { postMessage(message) { broadcast.push(message); } },
   };
   new Function("self", "clients", "fetch", "BroadcastChannel", source)(

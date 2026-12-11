@@ -2,12 +2,10 @@
 
 import pytest
 from django.core.checks import Error
-from easy_icons.exceptions import IconNotFoundError
 from generic_notifications.channels import EmailChannel as LibraryEmailChannel
 from generic_notifications.registry import registry
 from generic_notifications.types import NotificationType, SystemMessage
 
-from mvp_community.integrations.notifications import checks as checks_module
 from mvp_community.integrations.notifications.channels import NotificationEmailChannel
 from mvp_community.integrations.notifications.checks import (
     check_email_channel_named,
@@ -157,20 +155,16 @@ class TestCheckRealtimeIcon:
         assert check_realtime_icon(app_configs=None) == []
 
     def test_a_project_that_has_not_registered_it_is_warned(
-        self, realtime_only, monkeypatch
+        self, realtime_only, settings
     ) -> None:
-        monkeypatch.setattr(checks_module, "icon", missing_icon)
+        settings.EASY_ICONS = {"default": {"icons": {"notifications": "bi bi-bell"}}}
 
         warnings = check_realtime_icon(app_configs=None)
 
         assert [warning.id for warning in warnings] == ["mvp_community.W003"]
 
-    def test_a_project_with_no_such_type_is_not(self, monkeypatch) -> None:
+    def test_a_project_with_no_such_type_is_not(self, monkeypatch, settings) -> None:
         monkeypatch.setattr(registry, "_type_classes", {})
-        monkeypatch.setattr(checks_module, "icon", missing_icon)
+        settings.EASY_ICONS = {}
 
         assert check_realtime_icon(app_configs=None) == []
-
-
-def missing_icon(name):
-    raise IconNotFoundError(name)

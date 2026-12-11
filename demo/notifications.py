@@ -14,7 +14,10 @@ from mvp_community.integrations.push.actions import MARK_READ, OPEN, LinkAction
 
 @register
 class ReplyReceived(NotificationType):
-    """Someone replied to something the person wrote. Its push shows the post's picture."""
+    """Someone replied to something the person wrote.
+
+    Its push shows the post's picture.
+    """
 
     key = "reply_received"
     name = "Replies"
@@ -55,7 +58,10 @@ class CourseUpdated(NotificationType):
 
 @register
 class AppointmentReminder(NotificationType):
-    """An appointment is about to start. Useless in tomorrow's digest, so its email is never put in one."""
+    """An appointment is about to start.
+
+    Useless in tomorrow's digest, so its email is never put in one.
+    """
 
     key = "appointment_reminder"
     name = "Appointment reminders"
@@ -67,7 +73,10 @@ class AppointmentReminder(NotificationType):
 
 @register
 class SecurityNotice(NotificationType):
-    """Something changed about the person's account. Always sent by email, with no buttons on its push."""
+    """Something changed about the person's account.
+
+    Always sent by email, with no buttons on its push.
+    """
 
     key = "security_notice"
     name = "Security notices"

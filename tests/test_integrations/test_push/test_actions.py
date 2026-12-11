@@ -1,4 +1,4 @@
-"""The buttons a push carries, and the signed address its Mark as read button posts to."""
+"""The buttons a push carries, and the address Mark as read posts to."""
 
 from generic_notifications.types import NotificationType
 

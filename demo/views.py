@@ -138,7 +138,7 @@ class PushPreviewView(LoginRequiredMixin, MVPTemplateView):
     breadcrumbs = [{"text": "Push previews"}]
 
     def get_context_data(self, **kwargs):
-        """Add one preview per notification type, from the person's latest notification of it."""
+        """Add one preview per type, from the person's latest notification of it."""
         context = super().get_context_data(**kwargs)
         channel = PushChannel()
         previews = []
@@ -186,7 +186,7 @@ class PushPreviewView(LoginRequiredMixin, MVPTemplateView):
 
 
 class SendPushView(LoginRequiredMixin, View):
-    """Send the signed-in person one notification of a type, pushed to every browser they turned push on in."""
+    """Send the signed-in person one notification of a type, as a push too."""
 
     def post(self, request, key):
         """Send it, say so, and come back to its preview.

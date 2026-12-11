@@ -1,9 +1,8 @@
 """The system check that guards against naming the library's email channel."""
 
+from django.conf import settings
 from django.core.checks import Error, register
 from django.core.checks import Warning as CheckWarning
-from easy_icons.exceptions import IconNotFoundError
-from easy_icons.utils import icon
 from generic_notifications.channels import EmailChannel
 from generic_notifications.registry import registry
 
@@ -77,9 +76,11 @@ def check_realtime_icon(app_configs, **kwargs):
         for notification_type in registry.get_all_types()
     ):
         return []
-    try:
-        icon(REALTIME_ICON)
-    except IconNotFoundError:
+    registered = any(
+        REALTIME_ICON in renderer.get("icons", {})
+        for renderer in getattr(settings, "EASY_ICONS", {}).values()
+    )
+    if not registered:
         return [
             CheckWarning(
                 f"The icon {REALTIME_ICON!r} is not registered in EASY_ICONS.",

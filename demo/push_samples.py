@@ -1,9 +1,12 @@
-"""One sample notification per type, for the push previews and their Send me this button."""
+"""One sample notification per type, for the push previews and Send me this."""
 
 SAMPLES = {
     "reply_received": {
         "subject": "Anna replied to your walk on Hohe Acht",
-        "text": "“What a sunrise! Which trail did you take up? I want to go before the leaves turn.”",
+        "text": (
+            "“What a sunrise! Which trail did you take up? "
+            "I want to go before the leaves turn.”"
+        ),
         "url": "/",
         "metadata": {"image": "demo/push/walk.jpg"},
     },
