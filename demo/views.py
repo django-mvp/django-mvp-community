@@ -1,20 +1,28 @@
 """The demo project's pages."""
 
+from urllib.parse import urlsplit
+
+from django.contrib import messages
 from django.contrib.auth import get_user_model
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.contrib.auth.models import Group
 from django.http import HttpResponse
-from django.shortcuts import get_object_or_404
+from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse
 from django.views import View
 from generic_notifications import send_notification
+from generic_notifications.models import Notification
+from generic_notifications.registry import registry
 
 # MVPTemplateView, not TemplateView: it supplies the page title, subtitle and
 # breadcrumbs the application shell draws around the content.
 from mvp.views import MVPTemplateView
+from push_notifications.models import WebPushDevice
 
 from demo.notifications import ReplyReceived
+from demo.push_samples import SAMPLES
 from mvp_community.integrations.activity.views import ActivityFeedView
+from mvp_community.integrations.push.channels import PushChannel
 
 
 class OverviewView(MVPTemplateView):
@@ -112,3 +120,100 @@ class GroupActivityView(ActivityFeedView):
     def get_page_title(self):
         """Name the page after the group."""
         return f"Activity in {self.get_stream_object().name}"
+
+
+class PushPreviewView(LoginRequiredMixin, MVPTemplateView):
+    """How each notification type's push looks on each system, and a way to send one.
+
+    The demo is served over plain HTTP, where a browser cannot turn push on, so
+    this page draws each push from the very payload the push channel sends.
+    """
+
+    template_name = "demo/push_preview.html"
+    page_title = "Push previews"
+    page_lead = (
+        "How each kind of notification arrives as a push, on each system. "
+        "Every preview is drawn from what the site really sends."
+    )
+    breadcrumbs = [{"text": "Push previews"}]
+
+    def get_context_data(self, **kwargs):
+        """Add one preview per type, from the person's latest notification of it."""
+        context = super().get_context_data(**kwargs)
+        channel = PushChannel()
+        previews = []
+        for notification_type in registry.get_all_types():
+            notification = (
+                self.request.user.notifications.filter(
+                    notification_type=notification_type.key
+                )
+                .order_by("-added")
+                .first()
+            )
+            sample = notification is None
+            if sample:
+                data = SAMPLES.get(notification_type.key, {})
+                notification = Notification(
+                    pk=0,
+                    recipient=self.request.user,
+                    notification_type=notification_type.key,
+                    subject=data.get("subject", notification_type.name),
+                    text=data.get("text", ""),
+                    url=data.get("url", ""),
+                    metadata=data.get("metadata", {}),
+                )
+            message = channel.message(notification)
+            # The push carries absolute addresses built from the site's
+            # domain; the page draws them from whatever host it was opened at.
+            shown = dict(message)
+            for field in ("icon", "image"):
+                if field in shown:
+                    shown[field] = urlsplit(shown[field]).path
+            previews.append(
+                {
+                    "type": notification_type,
+                    "notification": notification,
+                    "sample": sample,
+                    "message": shown,
+                    "actions": message.get("actions", []),
+                }
+            )
+        context["previews"] = previews
+        context["push_on"] = WebPushDevice.objects.filter(
+            user=self.request.user, active=True
+        ).count()
+        return context
+
+
+class SendPushView(LoginRequiredMixin, View):
+    """Send the signed-in person one notification of a type, as a push too."""
+
+    def post(self, request, key):
+        """Send it, say so, and come back to its preview.
+
+        Args:
+            request: The POST request.
+            key: The notification type's key.
+
+        Returns:
+            A redirect to the type's preview.
+        """
+        try:
+            notification_type = registry.get_type(key)
+        except KeyError:
+            return redirect("push_preview")
+        data = SAMPLES.get(key, {})
+        send_notification(
+            recipient=request.user,
+            notification_type=notification_type,
+            subject=data.get("subject", ""),
+            text=data.get("text", ""),
+            url=data.get("url", ""),
+            metadata=data.get("metadata", {}),
+        )
+        messages.success(
+            request,
+            f"Sent a new {notification_type.name.lower()} notification. "
+            "Browsers with push turned on show it now.",
+        )
+        return redirect(f"{reverse('push_preview')}#{key}")

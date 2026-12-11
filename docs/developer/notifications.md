@@ -42,7 +42,13 @@ Install the extra, add four settings and include the URLs.
    }
    ```
 
-4. Register the two icons the pages draw, `notifications` and `notifications.preferences`, in your `EASY_ICONS` setting. An icon name that is not registered raises an error rather than drawing nothing:
+4. Register the icons the pages draw in your `EASY_ICONS` setting. An icon name that is not registered raises an error rather than drawing nothing:
+
+   | Icon name | Used for |
+   |---|---|
+   | `notifications` | The bell and the notifications page |
+   | `notifications.preferences` | The Account Center entry and card |
+   | `notifications.realtime` | The "Always as it happens" line under a type whose email is never put in a digest. Drawn only with the mail extra. |
 
    ```python
    EASY_ICONS = {
@@ -51,10 +57,13 @@ Install the extra, add four settings and include the URLs.
            "icons": {
                "notifications": "bi bi-bell",
                "notifications.preferences": "bi bi-sliders",
+               "notifications.realtime": "bi bi-lightning-charge",
            },
        },
    }
    ```
+
+   Django's system check `mvp_community.W003` warns when `notifications.realtime` is missing and a type sends its email as it happens. The page is still drawn without it, with the line's text and no icon. A project that upgrades registers it.
 
 5. Include the URLs at the root of your site, beside `mvp.urls`:
 
@@ -104,7 +113,29 @@ Email is a channel of the preferences page only when the mail extra is installed
 
    django-generic-notifications compares channels by identity, so a type that names its own `EmailChannel` stops matching once the package's channel is registered. Django's system check `mvp_community.E001` reports each such type and names the class to use instead.
 
-A notification now reaches a person by email when email is on for its type, they have an address, and the type's frequency is real-time. A type with a required channel is always sent at once, whatever frequency is stored for it. Each email is written on django-mvp's email layout and queued by django-post-office.
+A notification now reaches a person by email when email is on for its type, they have an address, and the type's frequency is real-time. A type with a required channel is always sent at once, whatever frequency is stored for it, and so is a type that declares `realtime_only`, described under [Send a type's email only as it happens](#send-a-types-email-only-as-it-happens). Each email is written on django-mvp's email layout and queued by django-post-office.
+
+## Send a type's email only as it happens
+
+A notification that is worthless by the time a digest arrives, such as a reminder for an appointment in an hour, should not wait for one. Declare `realtime_only` on its type:
+
+```python
+from generic_notifications.frequencies import RealtimeFrequency
+from generic_notifications.types import NotificationType, register
+
+
+@register
+class AppointmentReminder(NotificationType):
+    key = "appointment_reminder"
+    name = "Appointment reminders"
+    description = "An hour before an appointment you booked"
+    realtime_only = True
+    default_frequency = RealtimeFrequency
+```
+
+The email channel sends the type at once, whatever frequency is stored for it, so a digest a person chose before the type declared `realtime_only` cannot hold it back. The person can still turn the email off, and the type is not forced on them: only a `required_channels` entry does that. The preferences page offers no choice of digest for the type. It draws "Email · Always as it happens" in its place, which fades while email is off for the type. A type with a required channel gets the same line, because its email was already always sent at once and the page never said why there was no choice.
+
+`email_is_realtime_only` in `mvp_community.integrations.notifications.channels` answers whether a type's email is always immediate, for a project that draws its own preferences page. The line uses the `notifications.realtime` icon, which you register as step 4 of [Install notifications](#install-notifications) describes.
 
 ## Send notifications by push
 

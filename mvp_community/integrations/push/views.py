@@ -14,10 +14,13 @@ from django.utils.decorators import method_decorator
 from django.utils.translation import gettext as _
 from django.views import View
 from django.views.decorators.cache import cache_control
+from django.views.decorators.csrf import csrf_exempt
 from django.views.generic import TemplateView
+from generic_notifications.models import Notification
 from generic_notifications.registry import registry
 from push_notifications.models import WebPushDevice
 
+from .actions import ReadToken
 from .subscriptions import SESSION_KEY, Browser, is_push_endpoint
 
 NAME_LENGTH = 255
@@ -179,3 +182,40 @@ class StopView(LoginRequiredMixin, View):
             request, _("Push to %(browser)s is stopped.") % {"browser": label}
         )
         return redirect(reverse("mvp_community_notifications:preferences"))
+
+
+@method_decorator([csrf_exempt, login_not_required], name="dispatch")
+class MarkReadView(View):
+    """Mark one notification read from the Mark as read button on its push.
+
+    The service worker posts here without opening the site. The browser may
+    not be signed in, so the signed token in the address stands in for the
+    session: it names the notification and its recipient, and only marks
+    that one read. A forged, old or mismatched token changes nothing.
+    """
+
+    http_method_names = ["post", "options"]
+
+    def post(self, request, token):
+        """Mark it read and answer with no content.
+
+        Args:
+            request: The POST request from the service worker.
+            token: The signed token from the address.
+
+        Returns:
+            204 when the notification is now read, 404 when the token is not
+            valid or the notification is gone.
+        """
+        data = ReadToken.read(token)
+        if data is None:
+            return HttpResponse(status=404)
+        pk, recipient = data
+        notification = Notification.objects.filter(
+            pk=pk, recipient_id=recipient
+        ).first()
+        if notification is None:
+            return HttpResponse(status=404)
+        if notification.read is None:
+            notification.mark_as_read()
+        return HttpResponse(status=204)

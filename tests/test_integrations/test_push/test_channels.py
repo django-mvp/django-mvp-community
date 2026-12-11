@@ -16,7 +16,7 @@ from mvp.config import MVP_CONFIG
 from push_notifications.exceptions import WebPushError
 from push_notifications.models import WebPushDevice
 
-from demo.notifications import ReplyReceived
+from demo.notifications import NewFollower, ReplyReceived, SecurityNotice
 from mvp_community.integrations.push.channels import PushChannel
 from tests.factories import PushSubscriptionFactory, UserFactory
 
@@ -241,3 +241,95 @@ class TestPushIcon:
         )
 
         assert icon() is None
+
+
+class TestPushImageAndButtons:
+    @pytest.fixture
+    def pushed(self, person, sent):
+        subscribe(person, "https://push.example/one")
+
+        def push(notification_type=ReplyReceived, **fields):
+            send_notification(
+                person, notification_type, subject="Anna replied", **fields
+            )
+            return json.loads(sent[-1][1])
+
+        return push
+
+    def test_a_static_path_from_the_type_is_sent_as_an_absolute_image(
+        self, pushed
+    ) -> None:
+        image = pushed(metadata={"image": "demo/push/walk.jpg"})["image"]
+
+        assert image.startswith(("http://", "https://"))
+        assert image.endswith(static("demo/push/walk.jpg"))
+
+    def test_an_image_given_as_a_url_is_sent_unchanged(self, pushed) -> None:
+        url = "https://cdn.example.org/walk.jpg"
+
+        assert pushed(metadata={"image": url})["image"] == url
+
+    def test_a_notification_the_type_gives_no_image_for_has_none(self, pushed) -> None:
+        assert "image" not in pushed()
+
+    def test_the_buttons_the_type_names_are_sent_in_order(self, pushed) -> None:
+        assert pushed()["actions"] == [
+            {"action": "open", "title": "Open"},
+            {"action": "mark_read", "title": "Mark as read"},
+        ]
+
+    def test_a_link_button_is_sent_with_its_address(self, pushed) -> None:
+        link = pushed(NewFollower, url="/people/3/")["actions"][0]
+
+        assert (link["action"], link["url"]) == ("link", "/people/3/")
+
+    def test_each_notification_has_its_own_tag(self, pushed, person) -> None:
+        first = pushed()["tag"]
+        second = pushed()["tag"]
+
+        assert first != second
+
+    def test_the_read_address_marks_this_notification_read(
+        self, pushed, client, person
+    ) -> None:
+        read_url = pushed()["read_url"]
+
+        client.post(read_url)
+
+        assert person.notifications.get().read is not None
+
+    def test_a_type_with_no_image_and_no_buttons_sends_neither(self, pushed) -> None:
+        message = pushed(SecurityNotice)
+
+        assert "image" not in message
+        assert "actions" not in message
+
+    def test_a_type_whose_image_code_fails_still_pushes_without_it(
+        self, pushed, monkeypatch
+    ) -> None:
+        def fail(self, notification):
+            raise RuntimeError("no image")
+
+        monkeypatch.setattr(ReplyReceived, "get_push_image", fail, raising=False)
+
+        message = pushed()
+
+        assert "image" not in message
+        assert message["title"] == "Anna replied"
+
+    def test_a_type_whose_buttons_code_fails_still_pushes_without_them(
+        self, pushed, monkeypatch
+    ) -> None:
+        def fail(self, notification):
+            raise RuntimeError("no buttons")
+
+        monkeypatch.setattr(ReplyReceived, "get_push_actions", fail, raising=False)
+
+        assert "actions" not in pushed()
+
+    def test_a_link_button_to_another_site_is_left_off_and_the_rest_sent(
+        self, pushed
+    ) -> None:
+        message = pushed(NewFollower, url="https://other.example/x")
+
+        assert [button["action"] for button in message["actions"]] == ["mark_read"]

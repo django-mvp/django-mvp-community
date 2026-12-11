@@ -83,3 +83,16 @@
 **Decision:** the documentation says the `List-Unsubscribe` header reaches mail apps intact only through a django-anymail provider backend. Over Django's SMTP backend the footer link is the way to unsubscribe.
 **Why:** Python's email package folds a header value longer than a line, with no spaces to break at, into RFC 2047 encoded words, and the signed address is always longer than that. django-anymail passes headers to the provider unfolded, checked with its test backend. The mail extra already routes email through django-anymail.
 **ADR:** none — a limit of Django's SMTP path, recorded in the documentation.
+
+## D15 — A type's email is sent only as it happens by declaring `realtime_only`
+
+**Decision:** a notification type declares `realtime_only = True`. The email channel sends such a
+type at once, as it does a type with a required channel, whatever frequency is stored. One function,
+`email_is_realtime_only`, answers for both kinds of type, and the channel and the preferences view
+both call it. The preferences page draws "Email · Always as it happens" in place of the choice of
+how often, for both kinds, and the line fades while email is off.
+**Why:** a required channel forces the email on every person, which a reminder should not do. A
+digest stored before the type declared it must not hold a reminder back, so the channel ignores the
+stored frequency instead of the page being trusted to have cleared it. A type with a required
+channel always sent its email at once and the page never said why it offered no choice.
+**ADR:** none — a behaviour of this feature, stated in the spec and the notifications guide.

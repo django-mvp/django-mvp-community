@@ -97,7 +97,7 @@ What a complete, dependable version is expected to have.
 
 ### R5 — Web push
 
-*delivered in [#28](https://github.com/django-mvp/django-mvp-community/issues/28) · advances G5*
+*delivered in [#28](https://github.com/django-mvp/django-mvp-community/issues/28), [#34](https://github.com/django-mvp/django-mvp-community/issues/34), [#35](https://github.com/django-mvp/django-mvp-community/issues/35) · advances G5*
 
 Notifications reach a person's browser or installed web app as push, through the same
 preferences. Includes the subscribe and unsubscribe controls, and the explanation people need

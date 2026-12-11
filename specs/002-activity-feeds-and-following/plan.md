@@ -60,8 +60,8 @@ The host includes one URLconf: `path("", include("mvp_community.integrations.act
 - Page title and lead are the host's, through `MVPListView`'s own `page_title` and `page_lead`; the defaults read "Activity".
 
 ```python
-path("activity/", ActivityFeedView.as_view(), name="activity"),
-path("activity/finished/", ActivityFeedView.as_view(stream="site", verb="finished")),
+(path("activity/", ActivityFeedView.as_view(), name="activity"),)
+(path("activity/finished/", ActivityFeedView.as_view(stream="site", verb="finished")),)
 ```
 
 The demo mounts it three times: following (in its sidebar), the whole site, and one group's activity.

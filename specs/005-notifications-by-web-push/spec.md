@@ -184,6 +184,75 @@ notification sent, and find a push on the remaining browser only.
 
 ---
 
+### User Story 4 - A developer gives each push a large image (Priority: P2)
+
+A developer whose notifications have a picture, such as the post someone replied to or a course's
+cover, makes a type give the picture for each notification. The push then carries it as a large
+image where the person's system draws one, and arrives as before where it does not. A type that
+gives no image sends the push it always did.
+
+**Why this priority**: A push with a picture is noticed and understood at a glance, but a push
+without one is already complete, so no one is blocked without it.
+
+**Independent Test**: Send a notification of a type that gives an image and find the push carrying
+its absolute address. Send one of a type that gives none and find a push unchanged from before.
+
+**Acceptance Scenarios**:
+
+1. **Given** a notification type that gives an image for each notification, **When** the project
+   sends a notification of it with a picture, **Then** its push carries the picture's absolute
+   address as its large image.
+2. **Given** an image named as a static path, **When** the push is sent, **Then** the address is
+   built from the static files and the site's base URL, the same way as the icon's.
+3. **Given** an image named as a URL, **When** the push is sent, **Then** the URL is sent as it is.
+4. **Given** a type that gives an image for some notifications and none for others, **When** a
+   notification with none is sent, **Then** its push carries no image.
+5. **Given** a type that names no image at all, **When** a notification of it is sent, **Then** its
+   push is as it was before this story.
+6. **Given** a system that draws no large image, **When** a push carrying one arrives, **Then** the
+   person sees the push without it and tapping it opens the notification as before.
+
+---
+
+### User Story 5 - A person acts on a notification from its push (Priority: P2)
+
+A person who sees a push on their phone or computer presses a button on it instead of opening the
+site: one that marks the notification read, one that opens the page the notification is about, or
+the notification itself. A push a type gives no buttons is as it was. Where a system draws no
+buttons, tapping the push still opens the notification.
+
+**Why this priority**: Acting from the push saves a person opening the site to clear a
+notification they only needed to see, but opening the push already works without it.
+
+**Independent Test**: Receive a push with a Mark as read button, press it, and find the
+notification read and the bell's count down, with the site never opened. Press a link button and
+land on its address with the notification read.
+
+**Acceptance Scenarios**:
+
+1. **Given** a type that names buttons, **When** a push for it is sent, **Then** it carries the
+   first two, each with the text to show and what pressing it does.
+2. **Given** a type that chooses its buttons for each notification, **When** a push is sent,
+   **Then** it carries the buttons chosen for that notification.
+3. **Given** a push with a Mark as read button, **When** the person presses it, **Then** the
+   notification is marked read without the site opening, even where the browser is not signed in,
+   and a page that is open updates its unread count.
+4. **Given** a push with a link button, **When** the person presses it, **Then** its address opens
+   and the notification is marked read.
+5. **Given** a push with an Open button, **When** the person presses it, **Then** the notification
+   opens, as tapping the push does.
+6. **Given** a push whose address for marking read is forged, expired, or names a notification
+   that is not its recipient's, **When** it is posted to, **Then** nothing is changed and the
+   answer is that it was not found. A GET changes nothing.
+7. **Given** a push already marked read, **When** its Mark as read button is pressed again,
+   **Then** nothing changes and the read time is kept.
+8. **Given** two pushes about the same notification, **When** the second arrives, **Then** it
+   replaces the first on the person's device.
+9. **Given** a type that names more than two buttons, or a link button to an address with a host,
+   **When** the project starts, **Then** Django's system checks warn about it.
+
+---
+
 ### Edge Cases
 
 - A person deletes their account: their push subscriptions are removed and no push reaches any of
@@ -193,6 +262,10 @@ notification sent, and find a push on the remaining browser only.
 - A person turns push on for a browser while push is off for every notification type: the browser
   receives the push saying push works, and nothing more until a type is on for push.
 - A notification type is no longer registered by the host project: no push is sent for it.
+- A push stays on a device for weeks: after 30 days its Mark as read button finds nothing to change,
+  and the person marks the notification read on the site.
+- A system draws no large image or no buttons (Firefox, macOS, iPhone): the push shows without
+  them and tapping it opens the notification.
 - The project's push key pair is replaced: existing subscriptions stop receiving push, and each
   person turns push on again. The documentation says so.
 
@@ -243,6 +316,24 @@ notification sent, and find a push on the remaining browser only.
   when it names one, otherwise the one the project names, otherwise the site's own icon. With
   none of these, a push MUST carry no icon.
 
+- **FR-021**: A notification type MUST be able to give a large image for each notification, as a
+  static path or a URL, and its push MUST carry it as an absolute address under `image`. A type or
+  a notification with no image MUST send its push as before.
+- **FR-022**: A notification type MUST be able to name its push buttons, or choose them for each
+  notification. There are three kinds: open the notification, mark it read, and open an address of
+  the type's own, which also marks it read. A push MUST carry at most the first two.
+- **FR-023**: A push MUST carry a tag naming its notification, so a later push about it replaces
+  the earlier one, and an address its Mark as read button posts to.
+- **FR-024**: That address MUST be signed, MUST name one notification and its recipient, MUST work
+  without a session, and MUST last 30 days. It MUST answer a forged, expired or mismatched
+  address, or one for a notification that is gone, as not found, and MUST refuse GET.
+- **FR-025**: Marking a notification read from a push MUST make a page that is open update its
+  unread count.
+- **FR-026**: Django's system checks MUST warn about a type naming more than two push buttons and
+  about a link button whose address has a host.
+- **FR-027**: The documentation MUST cover giving a push an image, the buttons, the read address
+  and what each system draws of them.
+
 ### Traceability
 
 | Story | Requirements |
@@ -250,6 +341,8 @@ notification sent, and find a push on the remaining browser only.
 | US1 | FR-001, FR-002, FR-003, FR-004, FR-005, FR-006, FR-007, FR-017, FR-018, FR-019, FR-020 |
 | US2 | FR-008, FR-009, FR-010, FR-011, FR-016, FR-017, FR-019 |
 | US3 | FR-012, FR-013, FR-014, FR-015, FR-017, FR-019 |
+| US4 | FR-021, FR-027 |
+| US5 | FR-008, FR-022, FR-023, FR-024, FR-025, FR-026, FR-027 |
 
 ### Key Entities
 
@@ -284,3 +377,6 @@ notification sent, and find a push on the remaining browser only.
   be tried in it.
 - Native phone apps, reminders and quiet hours are not part of this feature (R6, and Article XII of
   the constitution).
+- Marking a notification read from a push is the one thing this package does that no package it is
+  built on provides, and Article XII allows it: it needs a signed address that works without a
+  session.

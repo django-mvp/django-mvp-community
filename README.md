@@ -53,8 +53,9 @@ project wants it.
 
 What it deliberately is not:
 
-- **A notification, mail or activity engine.** It adds no logic or models of its
-  own. The packages it builds on do the work.
+- **A notification, mail or activity engine.** It adds no models of its own, and
+  no logic beyond delivering what those packages decide and letting people act on
+  a notification where it was delivered. The packages it builds on do the work.
 - **Real-time.** No websockets or server-sent events. Unread counts refresh by
   polling.
 - **Native phone push.** Web push to browsers and installed web apps only.

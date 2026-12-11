@@ -161,10 +161,11 @@ project overrides templates by name.
 ### Article XII — Scope
 
 This package presents the work of established packages and adds none of its
-own. It has no models and no migrations. It does not decide who is notified,
-when, or how: the packages each extra is built on do. When a feature needs
-behaviour that no package provides, the first answer is a different package, and
-writing it here is the last.
+own, except acting on a notification where it was delivered, such as marking it
+read from its push. It has no models and no migrations. It does not decide who
+is notified, when, or how: the packages each extra is built on do. When a
+feature needs behaviour that no package provides, the first answer is a
+different package, and writing it here is the last.
 
 Deliberately somebody else's:
 
@@ -230,4 +231,4 @@ Read at planning and at review; applies to every change.
 
 ---
 
-**Version**: 2.1.1 | **Ratified**: 2026-11-04 | **Last Amended**: 2026-11-11
+**Version**: 2.2.0 | **Ratified**: 2026-11-04 | **Last Amended**: 2026-12-11

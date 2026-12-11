@@ -7,13 +7,17 @@ from pathlib import Path
 import pytest
 import requests
 from django.contrib.messages import get_messages
+from django.core import signing
+from django.test import Client
 from django.urls import reverse
 from generic_notifications.registry import registry
 from push_notifications.models import WebPushDevice
 
+from mvp_community.integrations.push import actions
+from mvp_community.integrations.push.actions import ReadToken
 from mvp_community.integrations.push.channels import PushChannel
 from mvp_community.integrations.push.views import SUBSCRIPTION_LIMIT
-from tests.factories import AUTH, P256DH, PushSubscriptionFactory, urlsafe
+from tests.factories import AUTH, P256DH, PushSubscriptionFactory, UserFactory, urlsafe
 
 SUBSCRIBE_URL = "/notifications/push/subscribe/"
 OVERRIDES = Path(__file__).resolve().parent.parent.parent / "templates" / "overrides"
@@ -336,3 +340,238 @@ class TestSubscribeViewLimit:
         post(client, body())
 
         assert WebPushDevice.objects.count() == SUBSCRIPTION_LIMIT + 1
+
+
+class TestMarkReadView:
+    @pytest.fixture
+    def read_url(self, notification):
+        return reverse("mvp_community_push:read", args=[ReadToken.sign(notification)])
+
+    def test_a_good_token_marks_the_notification_read_without_a_session(
+        self, client, notification, read_url
+    ) -> None:
+        response = client.post(read_url)
+
+        notification.refresh_from_db()
+        assert response.status_code == 204
+        assert notification.read is not None
+
+    def test_it_needs_no_csrf_token(self, notification, read_url) -> None:
+        enforcing = Client(enforce_csrf_checks=True)
+
+        assert enforcing.post(read_url).status_code == 204
+
+    def test_a_notification_already_read_keeps_its_time(
+        self, client, notification, read_url
+    ) -> None:
+        client.post(read_url)
+        notification.refresh_from_db()
+        first = notification.read
+
+        response = client.post(read_url)
+
+        notification.refresh_from_db()
+        assert response.status_code == 204
+        assert notification.read == first
+
+    def test_a_forged_token_is_a_404_and_changes_nothing(
+        self, client, notification
+    ) -> None:
+        forged = signing.dumps(
+            {"n": notification.pk, "u": notification.recipient_id}, salt="forged"
+        )
+
+        response = client.post(reverse("mvp_community_push:read", args=[forged]))
+
+        notification.refresh_from_db()
+        assert response.status_code == 404
+        assert notification.read is None
+
+    def test_an_expired_token_is_a_404_and_changes_nothing(
+        self, client, notification, read_url, monkeypatch
+    ) -> None:
+        monkeypatch.setattr(actions, "READ_MAX_AGE", -1)
+
+        response = client.post(read_url)
+
+        notification.refresh_from_db()
+        assert response.status_code == 404
+        assert notification.read is None
+
+    def test_a_token_for_another_recipient_is_a_404_and_changes_nothing(
+        self, client, notification
+    ) -> None:
+        token = signing.dumps(
+            {"n": notification.pk, "u": UserFactory().pk}, salt=actions.READ_SALT
+        )
+
+        response = client.post(reverse("mvp_community_push:read", args=[token]))
+
+        notification.refresh_from_db()
+        assert response.status_code == 404
+        assert notification.read is None
+
+    def test_a_token_for_a_notification_that_is_gone_is_a_404(
+        self, client, notification, read_url
+    ) -> None:
+        notification.delete()
+
+        assert client.post(read_url).status_code == 404
+
+    def test_a_get_is_refused_and_changes_nothing(
+        self, client, notification, read_url
+    ) -> None:
+        response = client.get(read_url)
+
+        notification.refresh_from_db()
+        assert response.status_code == 405
+        assert notification.read is None
+
+
+WORKER_HARNESS = """
+async ([source, scenario]) => {
+  const handlers = {};
+  const shown = [];
+  const opened = [];
+  const posted = [];
+  const broadcast = [];
+  const fake = {
+    self: {
+      location: { origin: "https://site.example" },
+      addEventListener: (name, handler) => { handlers[name] = handler; },
+      registration: {
+        showNotification: async (title, options) => shown.push({ title, options }),
+      },
+    },
+    clients: { openWindow: async (url) => opened.push(url) },
+    fetch: async (url, init) => {
+      posted.push({ url, method: init.method });
+      return { ok: scenario.fetchOk };
+    },
+    BroadcastChannel: class { postMessage(message) { broadcast.push(message); } },
+  };
+  new Function("self", "clients", "fetch", "BroadcastChannel", source)(
+    fake.self, fake.clients, fake.fetch, fake.BroadcastChannel,
+  );
+  const settle = async (event) => {
+    const waits = [];
+    event.waitUntil = (promise) => waits.push(promise);
+    return waits;
+  };
+  let waits = [];
+  if (scenario.push) {
+    const event = { data: { json: () => scenario.push } };
+    waits = await settle(event);
+    handlers.push(event);
+  } else {
+    const event = {
+      action: scenario.action,
+      notification: { close() {}, data: scenario.data },
+    };
+    waits = await settle(event);
+    handlers.notificationclick(event);
+  }
+  await Promise.all(waits);
+  return { shown, opened, posted, broadcast };
+}
+"""
+
+READ_URL = "/notifications/push/read/token/"
+CLICKED = {
+    "url": "/notifications/1/open/",
+    "readUrl": READ_URL,
+    "actions": [
+        {"action": "link", "title": "View", "url": "/people/"},
+        {"action": "mark_read", "title": "Mark as read"},
+    ],
+}
+
+
+@pytest.mark.django_db(transaction=True)
+class TestWorkerInABrowser:
+    @pytest.fixture
+    def run(self, chromium, live_server, page, client):
+        source = client.get(reverse("mvp_community_push:worker")).content.decode()
+        page.goto(live_server.url)
+
+        def run_scenario(**scenario):
+            return page.evaluate(
+                WORKER_HARNESS, [source, {"fetchOk": True, **scenario}]
+            )
+
+        return run_scenario
+
+    def test_a_push_shows_its_image_buttons_and_tag(self, run) -> None:
+        result = run(
+            push={
+                "title": "Anna replied",
+                "body": "Hello",
+                "url": "/n/1/",
+                "tag": "notification-1",
+                "image": "https://site.example/walk.jpg",
+                "read_url": READ_URL,
+                "actions": CLICKED["actions"],
+            }
+        )
+
+        options = result["shown"][0]["options"]
+        assert options["image"] == "https://site.example/walk.jpg"
+        assert options["tag"] == "notification-1"
+        assert [button["action"] for button in options["actions"]] == [
+            "0:link",
+            "1:mark_read",
+        ]
+
+    def test_a_push_without_image_or_buttons_shows_neither(self, run) -> None:
+        result = run(push={"title": "Notice", "body": "", "url": "/n/2/"})
+
+        options = result["shown"][0]["options"]
+        assert "image" not in options
+        assert "actions" not in options
+        assert "tag" not in options
+
+    def test_pressing_the_push_opens_the_notification(self, run) -> None:
+        result = run(data=CLICKED, action="")
+
+        assert result["opened"] == ["https://site.example/notifications/1/open/"]
+        assert result["posted"] == []
+
+    def test_the_mark_as_read_button_posts_and_opens_nothing(self, run) -> None:
+        result = run(data=CLICKED, action="1:mark_read")
+
+        assert result["posted"] == [
+            {"url": "https://site.example" + READ_URL, "method": "POST"}
+        ]
+        assert result["opened"] == []
+        assert result["broadcast"] == ["changed"]
+
+    def test_a_failed_mark_as_read_tells_no_page_the_count_changed(self, run) -> None:
+        result = run(data=CLICKED, action="1:mark_read", fetchOk=False)
+
+        assert result["broadcast"] == []
+
+    def test_a_link_button_opens_its_address_and_marks_the_notification_read(
+        self, run
+    ) -> None:
+        result = run(data=CLICKED, action="0:link")
+
+        assert result["opened"] == ["https://site.example/people/"]
+        assert [post["url"] for post in result["posted"]] == [
+            "https://site.example" + READ_URL
+        ]
+
+    def test_a_link_button_to_another_site_opens_the_notification_instead(
+        self, run
+    ) -> None:
+        elsewhere = [
+            {"action": "link", "title": "Away", "url": "https://evil.example/"}
+        ]
+
+        result = run(data={**CLICKED, "actions": elsewhere}, action="0:link")
+
+        assert result["opened"] == ["https://site.example/notifications/1/open/"]
+
+    def test_a_push_with_no_read_address_has_nothing_to_post(self, run) -> None:
+        result = run(data={**CLICKED, "readUrl": None}, action="1:mark_read")
+
+        assert result["posted"] == []

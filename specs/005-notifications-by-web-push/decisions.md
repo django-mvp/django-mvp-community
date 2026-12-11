@@ -173,6 +173,55 @@ with no icon at all. The site's icon is the sensible default, and a setting and 
 attribute follow how the package already lets a project and a type override defaults.
 **ADR:** none — a behaviour of the push payload, stated in the spec and the push guide.
 
+## D20 — An image is given per notification, by method
+
+**Decision:** a type overrides `get_push_image(self, notification)`, which returns a static path, a
+URL or `None`, and the channel sends it as an absolute address under `image`. A type without the
+method sends no image.
+**Why:** an image belongs to a notification, such as the picture of the post replied to, not to a
+type, so an attribute like `push_icon` would give every push the same one. A method follows the
+library's own `get_subject` and `get_text`. One helper builds the absolute address for the icon
+and the image, so the two cannot drift.
+**ADR:** none — a behaviour of the push payload, stated in the spec and the push guide.
+
+## D21 — Three kinds of button, two sent, named by place
+
+**Decision:** a type names `push_actions`, or overrides `get_push_actions(self, notification)`.
+The kinds are `OPEN`, `MARK_READ` and `LinkAction(title, url)`, whose address is a string or a
+callable that takes the notification. A push carries the first two. The worker names each button
+by its place and kind (`0:open`, `1:link`), so two link buttons stay apart. Opening a link button
+marks the notification read, as tapping the push does. Each push carries a `tag` of its
+notification so a repeat replaces the earlier push.
+**Why:** Chromium and Firefox draw two buttons, so a third could never be shown and is dropped
+rather than raised, with a system check warning the developer. A link button that did not mark the
+notification read would leave it unread after the person acted on it.
+**ADR:** none — a behaviour of the push payload, stated in the spec and the push guide.
+
+## D22 — Mark as read posts to a signed address that needs no session
+
+**Decision:** the push carries `read_url`, an address with a signed token that names the
+notification and its recipient, lasts 30 days, and works without a session or a CSRF token. The
+view refuses GET and answers a forged, expired or mismatched token, or a notification that is
+gone, with 404. Marking an already read notification changes nothing. The token is not revoked
+when the person signs out everywhere.
+**Why:** the worker posts the request, and the browser may not be signed in. Article XII allows
+this because none of the packages the extra is built on provides an address that works without a
+session. Not revoking it is accepted: the token can only mark one named notification read, so its
+worst use is a notification read that the person did not read. Revoking would need a record per
+token, which is a model Article XII rules out, or a per-person secret that every signing out would
+have to rotate. A person who wants no further push stops it from the preferences page.
+**ADR:** none — a behaviour of this feature; nothing outside it inherits it.
+
+## D23 — System checks warn about buttons a push cannot carry
+
+**Decision:** `mvp_community.W001` warns about a type naming more than two buttons and
+`mvp_community.W002` about a link button whose address has a host. A link worked out by a callable
+is not checked.
+**Why:** both would otherwise fail without a word: the third button is dropped and a button to
+another site would mark the notification read as the person leaves. The site's own pages are given
+as paths, so a host marks another site, and no database read is needed at start-up.
+**ADR:** none — a validation of the push payload, documented on the push page.
+
 ## Rulings at the design review
 
 Three high findings were applied to the plan: the system check reads the library's own settings

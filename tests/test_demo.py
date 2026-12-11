@@ -5,6 +5,7 @@
 
 import pytest
 from django.conf import settings
+from django.contrib.auth import get_user_model
 from django.contrib.sites.models import Site
 from django.core import mail
 from django.core.management import CommandError, call_command
@@ -12,6 +13,8 @@ from django.shortcuts import resolve_url
 from django.test import override_settings
 from django.urls import reverse
 from django.utils import translation
+from generic_notifications.models import NotificationFrequencyPreference
+from generic_notifications.registry import registry
 from post_office import mail as post_office_mail
 from post_office.models import STATUS, Email, EmailTemplate
 from push_notifications.models import WebPushDevice
@@ -21,6 +24,7 @@ from mvp_community.integrations.push.subscriptions import (
     Browser,
     is_push_endpoint,
 )
+from tests.factories import PushSubscriptionFactory
 
 # The address a page guarded by LoginRequiredMixin sends an anonymous visitor to.
 SIGN_IN_URL = resolve_url(settings.LOGIN_URL)
@@ -394,3 +398,121 @@ class TestSeedPush:
         ]
 
         assert len(push["subscriptions"]) == 2
+
+
+class TestPushPreviewPage:
+    def test_it_is_for_signed_in_people(self, client, db) -> None:
+        response = client.get(reverse("push_preview"))
+
+        assert response.status_code == 302
+        assert response["Location"].startswith(SIGN_IN_URL)
+
+    def test_it_previews_every_type_with_the_payload_the_channel_sends(
+        self, client, person
+    ) -> None:
+        client.force_login(person)
+
+        previews = client.get(reverse("push_preview")).context["previews"]
+
+        assert [preview["type"].key for preview in previews] == [
+            registered.key for registered in registry.get_all_types()
+        ]
+
+    def test_a_type_with_no_notification_yet_shows_a_sample(
+        self, client, person
+    ) -> None:
+        client.force_login(person)
+
+        previews = client.get(reverse("push_preview")).context["previews"]
+
+        assert all(preview["sample"] for preview in previews)
+
+    def test_a_type_the_person_has_shows_their_latest(
+        self, client, person, notification
+    ) -> None:
+        client.force_login(person)
+
+        previews = client.get(reverse("push_preview")).context["previews"]
+        reply = next(
+            preview for preview in previews if preview["type"].key == "reply_received"
+        )
+
+        assert not reply["sample"]
+        assert reply["message"]["title"] == notification.get_subject()
+        assert reply["message"]["read_url"]
+
+    def test_images_are_drawn_from_wherever_the_page_is_opened(
+        self, client, person
+    ) -> None:
+        client.force_login(person)
+        previews = client.get(reverse("push_preview")).context["previews"]
+        reply = next(
+            preview for preview in previews if preview["type"].key == "reply_received"
+        )
+
+        assert reply["message"]["image"].startswith("/")
+
+    def test_it_says_whether_push_is_on(self, client, person) -> None:
+        client.force_login(person)
+        assert client.get(reverse("push_preview")).context["push_on"] == 0
+
+        PushSubscriptionFactory(user=person)
+
+        assert client.get(reverse("push_preview")).context["push_on"] == 1
+
+
+class TestSendPush:
+    def test_it_sends_the_signed_in_person_a_notification_of_the_type(
+        self, client, person
+    ) -> None:
+        client.force_login(person)
+
+        response = client.post(reverse("send_push", args=["reply_received"]))
+
+        assert response.status_code == 302
+        assert person.notifications.get().notification_type == "reply_received"
+
+    def test_a_type_that_does_not_exist_sends_nothing(self, client, person) -> None:
+        client.force_login(person)
+
+        response = client.post(reverse("send_push", args=["no_such_type"]))
+
+        assert response["Location"] == reverse("push_preview")
+        assert not person.notifications.exists()
+
+    def test_a_get_sends_nothing(self, client, person) -> None:
+        client.force_login(person)
+
+        response = client.get(reverse("send_push", args=["reply_received"]))
+
+        assert response.status_code == 405
+        assert not person.notifications.exists()
+
+
+@pytest.mark.django_db
+class TestSeedPushPreviews:
+    @pytest.fixture(autouse=True)
+    def debug_on(self, settings):
+        settings.DEBUG = True
+
+    def test_it_refuses_without_debug(self, settings) -> None:
+        settings.DEBUG = False
+
+        with pytest.raises(CommandError):
+            call_command("seed_push_previews", verbosity=0)
+
+    def test_the_regular_user_has_history_and_the_second_has_none(self) -> None:
+        call_command("seed_push_previews", verbosity=0)
+
+        users = get_user_model().objects
+        assert users.get(email="regular.user@example.com").notifications.exists()
+        assert not users.get(email="regular.user2@example.com").notifications.exists()
+
+    def test_the_reminders_have_a_digest_stored_that_they_never_wait_for(self) -> None:
+        call_command("seed_push_previews", verbosity=0)
+
+        stored = NotificationFrequencyPreference.objects.get(
+            user__email="regular.user@example.com",
+            notification_type="appointment_reminder",
+        )
+        assert stored.frequency == "daily"
