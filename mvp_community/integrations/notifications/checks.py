@@ -1,10 +1,15 @@
 """The system check that guards against naming the library's email channel."""
 
 from django.core.checks import Error, register
+from django.core.checks import Warning as CheckWarning
+from easy_icons.exceptions import IconNotFoundError
+from easy_icons.utils import icon
 from generic_notifications.channels import EmailChannel
 from generic_notifications.registry import registry
 
-from .channels import NotificationEmailChannel
+from .channels import NotificationEmailChannel, email_is_realtime_only
+
+REALTIME_ICON = "notifications.realtime"
 
 
 @register()
@@ -49,3 +54,40 @@ def check_email_channel_named(app_configs, **kwargs):
             ]
         )
     ]
+
+
+@register()
+def check_realtime_icon(app_configs, **kwargs):
+    """Warn when the icon beside "Always as it happens" is not registered.
+
+    The preferences page draws it for every type whose email is sent at once.
+    A project that upgraded from a version before the icon existed has not
+    registered it, and the page would fail to draw.
+
+    Args:
+        app_configs: The app configs being checked, which this check ignores.
+        **kwargs: The other arguments Django passes to a check.
+
+    Returns:
+        One warning when a type's email is sent at once and the icon is not
+        registered, otherwise none.
+    """
+    if not any(
+        email_is_realtime_only(notification_type)
+        for notification_type in registry.get_all_types()
+    ):
+        return []
+    try:
+        icon(REALTIME_ICON)
+    except IconNotFoundError:
+        return [
+            CheckWarning(
+                f"The icon {REALTIME_ICON!r} is not registered in EASY_ICONS.",
+                hint=(
+                    "Register it beside the other notification icons, such as "
+                    f'"{REALTIME_ICON}": "bi bi-lightning-charge".'
+                ),
+                id="mvp_community.W003",
+            )
+        ]
+    return []

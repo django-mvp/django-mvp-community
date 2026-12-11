@@ -2,12 +2,17 @@
 
 import pytest
 from django.core.checks import Error
+from easy_icons.exceptions import IconNotFoundError
 from generic_notifications.channels import EmailChannel as LibraryEmailChannel
 from generic_notifications.registry import registry
 from generic_notifications.types import NotificationType, SystemMessage
 
+from mvp_community.integrations.notifications import checks as checks_module
 from mvp_community.integrations.notifications.channels import NotificationEmailChannel
-from mvp_community.integrations.notifications.checks import check_email_channel_named
+from mvp_community.integrations.notifications.checks import (
+    check_email_channel_named,
+    check_realtime_icon,
+)
 from mvp_community.integrations.notifications.frequencies import WeeklyFrequency
 from mvp_community.integrations.notifications.setup import configure
 
@@ -133,3 +138,39 @@ class TestCheckEmailChannelNamed:
         registry.register_channel(LibraryEmailChannel, force=True)
 
         assert named(LibraryEmailChannel) == []
+
+
+class TestCheckRealtimeIcon:
+    @pytest.fixture
+    def realtime_only(self, monkeypatch):
+        """Leave one type registered that sends its email as it happens."""
+
+        class Reminder(NotificationType):
+            key = "reminder"
+            name = "Reminder"
+            description = "A reminder"
+            realtime_only = True
+
+        monkeypatch.setattr(registry, "_type_classes", {Reminder.key: Reminder})
+
+    def test_the_demo_registers_the_icon(self) -> None:
+        assert check_realtime_icon(app_configs=None) == []
+
+    def test_a_project_that_has_not_registered_it_is_warned(
+        self, realtime_only, monkeypatch
+    ) -> None:
+        monkeypatch.setattr(checks_module, "icon", missing_icon)
+
+        warnings = check_realtime_icon(app_configs=None)
+
+        assert [warning.id for warning in warnings] == ["mvp_community.W003"]
+
+    def test_a_project_with_no_such_type_is_not(self, monkeypatch) -> None:
+        monkeypatch.setattr(registry, "_type_classes", {})
+        monkeypatch.setattr(checks_module, "icon", missing_icon)
+
+        assert check_realtime_icon(app_configs=None) == []
+
+
+def missing_icon(name):
+    raise IconNotFoundError(name)
