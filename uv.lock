@@ -1002,7 +1002,7 @@ wheels = [
 
 [[package]]
 name = "django-mvp"
-version = "0.48.0"
+version = "0.49.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "coloraide" },
@@ -1022,9 +1022,9 @@ dependencies = [
     { name = "modelsearch" },
     { name = "tinycss2" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/6f/17/9b0d0d46777cc67b7c47acce57dd78e3759019252f2dafaab04bebe482b9/django_mvp-0.48.0.tar.gz", hash = "sha256:b1027b3d708d630eae67da0333ccc12fd7b299271d008464d84f3c5a6935ac36", size = 405243, upload-time = "2026-12-09T13:49:26.487Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/5c/ba/6c9e5dd25c1fb9f8ed41515bfb15105ffab7bebc7ef408ffafa7b3ba29a1/django_mvp-0.49.0.tar.gz", hash = "sha256:a70f10390e27389dbea65e6ed7bc7333ff64d2484032ae035e710631027e018b", size = 419233, upload-time = "2026-12-11T08:29:21.404Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/95/7a/53f5eac52e8b00974c946be0d415bba7fe58b24a6fc04e306f49fe71eac6/django_mvp-0.48.0-py3-none-any.whl", hash = "sha256:1abf76bd61411aba26d8343afcb2ef399ed79c112bd7f966e9a91b4ba1a9c6b4", size = 481946, upload-time = "2026-12-09T13:49:25.116Z" },
+    { url = "https://files.pythonhosted.org/packages/8a/f5/9385159314239c2e4e1a77203ba579888ffb3396075d24d4a1fc2f4ee848/django_mvp-0.49.0-py3-none-any.whl", hash = "sha256:62ad468085332c0908dd5e62ccb9342de72518a0a7af26a2e445e299b1280c44", size = 499687, upload-time = "2026-12-11T08:29:19.573Z" },
 ]
 
 [[package]]
@@ -1071,7 +1071,7 @@ requires-dist = [
     { name = "django-anymail", marker = "extra == 'mail'", specifier = ">=13" },
     { name = "django-generic-notifications", marker = "extra == 'notifications'", specifier = ">=2.4" },
     { name = "django-generic-notifications", marker = "extra == 'push'", specifier = ">=2.4" },
-    { name = "django-mvp", specifier = ">=0.48.0,<0.49" },
+    { name = "django-mvp", specifier = ">=0.49.0,<0.50" },
     { name = "django-post-office", marker = "extra == 'mail'", specifier = ">=3.12" },
     { name = "django-push-notifications", extras = ["wp"], marker = "extra == 'push'", specifier = ">=3.3" },
     { name = "py-vapid", marker = "extra == 'push'", specifier = ">=1.9" },
@@ -1089,15 +1089,15 @@ dev = [
 
 [[package]]
 name = "django-mvp-forms"
-version = "0.11.3"
+version = "0.11.4"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "django" },
     { name = "django-crispy-forms" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/58/17/f8c2830d3d32c399e0152d788b1dcfd2b3b8257ee8fae8a68774bbbc7928/django_mvp_forms-0.11.3.tar.gz", hash = "sha256:020dbbb30a5e758d5b7b7f81d97d9a4f082f143b2d30e6a114a95d6bb6d86433", size = 254704, upload-time = "2026-12-04T11:06:19.894Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/96/3e/4d8693dd7c016ffbd349bef3bdf4b49533eeb3f56764f99bbd5ebd04a6ba/django_mvp_forms-0.11.4.tar.gz", hash = "sha256:2695bf45aa8d257c05efe069f2a7682ae1759c67295bc87a2d1771dd07c5bdd8", size = 266531, upload-time = "2026-12-11T05:15:41.692Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/23/60/2e2671661bcba6b0497de67639bcc016d30c477b65bc5c92ebd030b432aa/django_mvp_forms-0.11.3-py3-none-any.whl", hash = "sha256:29a3e37ad275167b900ef9934cdc7b6a83a1759261e542b5fa0395741b4292db", size = 208180, upload-time = "2026-12-04T11:06:18.278Z" },
+    { url = "https://files.pythonhosted.org/packages/f2/72/dc196d8e7c32c5305ff143c16e36874604bff8a570bbec2240ab0a876f43/django_mvp_forms-0.11.4-py3-none-any.whl", hash = "sha256:a28d3124b48366252fd3f201b87d36efc05df06c8d179bbe12f13ac00bc514ec", size = 218446, upload-time = "2026-12-11T05:15:40.001Z" },
 ]
 
 [package.optional-dependencies]
