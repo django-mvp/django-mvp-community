@@ -20,6 +20,7 @@ from generic_notifications.registry import registry
 from generic_notifications.utils import get_notifications
 from mvp.views import MVPListView, MVPTemplateView
 
+from .channels import email_is_realtime_only
 from .unsubscribe import UnsubscribeLink
 
 FREQUENCY_LABELS = {
@@ -133,9 +134,12 @@ class PreferencesView(LoginRequiredMixin, MVPTemplateView):
         context = super().get_context_data(**kwargs)
         preferences = get_notification_preferences(self.request.user)
         for row in preferences:
-            # A type the project always sends on a channel is too important to
-            # wait for a digest: its email always arrives as it happens.
-            row["offers_frequency"] = not row["notification_type"].required_channels
+            # A type that declares realtime_only, or one the project always
+            # sends on a channel, has its email sent as it happens: the page
+            # says so in place of the choice of digest.
+            realtime = email_is_realtime_only(row["notification_type"])
+            row["offers_frequency"] = not realtime
+            row["email_realtime_only"] = realtime
         context["preferences"] = preferences
         context["channels"] = registry.get_all_channels()
         # How often an email comes means nothing without the email channel.
