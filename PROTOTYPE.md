@@ -14,13 +14,13 @@ Seed: `python manage.py seed_push_prototype`. Set `DEMO_SITE_DOMAIN` to the addr
 
 ## The features
 
-None of the three gives anyone a new way to work with the package. Each extends one that exists: notification types already shape their pushes (`push_icon`), and the preferences page already hides the choice of digest for a type with a required channel. So each lands as a change to an existing feature, one pull request per issue, in any order.
+None of the three is a new feature. Each adds a story to a feature that already has a specification: images and buttons to `specs/005-notifications-by-web-push`, the as-it-happens email to `specs/004-notifications-by-email`. All three land as one change, one pull request closing #34, #35 and #46: they share the service worker, the push channel and the demo, and the prototype measures 958 changed lines.
 
 1. **Image in a push (#34).** A type gives a large image per notification by overriding `get_push_image(self, notification)`, which returns a static path, a URL or `None`. The channel sends it as an absolute address under `image`. A type without the method sends pushes as before.
 2. **Buttons on a push (#35).** A type names its buttons in `push_actions`, or chooses them per notification by overriding `get_push_actions(self, notification)`. There are three kinds: `OPEN` opens the notification, `MARK_READ` marks it read without opening the site, and `LinkAction(title, url)` opens an address of its own (a string, or a callable that takes the notification) and marks the notification read. Only the first two are sent. The payload also carries a `tag`, so a repeated push replaces the earlier one, and a signed `read_url`.
 3. **Email only as it happens (#46).** A type declares `realtime_only = True`. The preferences page then shows "Email · Always as it happens" where other types offer a choice of digest, and it fades when the person turns the email off. The email channel sends the type at once, whatever frequency is stored. A type with a required channel gets the same line, because its email was already always sent at once and the page never said so.
 
-The demo's **Push previews** page (`/push-previews/`) is a demo-only aid. The demo is served over plain HTTP, where no browser can turn push on, so the page draws each type's push on Windows, Android, macOS and iPhone from the payload the channel really sends. Its buttons do what the service worker does. Whether the rebuild keeps it is still open. If it stays, it goes to the demo alongside #35.
+The demo's **Push previews** page (`/push-previews/`) stays in the demo. The demo is served over plain HTTP, where no browser can turn push on, so the page draws each type's push on Windows, Android, macOS and iPhone from the payload the channel really sends. Its buttons do what the service worker does.
 
 ## Screens
 
@@ -37,7 +37,7 @@ The demo's **Push previews** page (`/push-previews/`) is a demo-only aid. The de
 | `mvp_community/templates/mvp_community/notifications/preferences.html` | The "Always as it happens" row: a join of an Email label and the bolt and text, fading with the toggle | #46 | Same path |
 | `mvp_community/templates/mvp_community/push/worker.js` | Showing the image, the buttons and the tag. What each button does | #34 (image), #35 (buttons, tag, mark read) | Same path |
 | `mvp_community/templates/cotton/mvp_community/notifications/bell.html` | Listens for the worker's message, so the bell refreshes after a push is marked read | #35 | Same path |
-| `demo/templates/demo/push_preview.html` | The previews page and its drawn system chrome (CSS in the page's `<style>`) | #35, if kept | `demo/templates/demo/` |
+| `demo/templates/demo/push_preview.html` | The previews page and its drawn system chrome (CSS in the page's `<style>`) | #35 | `demo/templates/demo/` |
 | `demo/static/demo/push/*.jpg`, `browser.svg` | Demo images at 4:3, 1440×1080, and a generic browser glyph | #34 | `demo/static/demo/push/` |
 
 The icon `notifications.realtime` (`bi bi-lightning-charge`) is new. A project registers it in `EASY_ICONS` like the other notification icons, and the docs' icon table names it.
@@ -49,12 +49,25 @@ The icon `notifications.realtime` (`bi bi-lightning-charge`) is new. A project r
 
 ## Duplication to remove
 
-- In `push_preview.html`, the button markup is repeated for each of the three systems that draw buttons. If the page is kept, a small include handles them.
+- In `push_preview.html`, the button markup is repeated for each of the three systems that draw buttons. One Cotton component in the demo draws them.
 - The preview page's `press()` repeats what the worker does. That is acceptable for a demo aid, but the comment has to say so.
 
 ## Data model
 
 No new models. The image comes from wherever the project keeps it: the demo puts it in `Notification.metadata["image"]`. No migrations.
+
+## Rules this changes
+
+The change rewrites two lines of the repository's own rules, approved with the split:
+
+- README, *Scope & philosophy*: "A notification, mail or activity engine. It adds no logic or models of its own." becomes "It adds no models of its own, and no logic beyond delivering what those packages decide and letting people act on a notification where it was delivered."
+- `CONSTITUTION.md`, Article XII: "This package presents the work of established packages and adds none of its own." gains "…except acting on a notification where it was delivered, such as marking it read from its push." Marking a notification read from a push needs a signed address that works without a session, and none of the packages this one builds on provides it.
+
+## Agreed with the split
+
+- The read address is authentication work under Article V, so the change gets a security review.
+- A system check warns when a type names more than two buttons, and when a link button's address is off the site.
+- The new `notifications.realtime` icon is also drawn for every type with a required channel, and an icon that is not registered raises an error. A system check warns when it is missing, and the changelog names it, so a project that upgrades registers it.
 
 ## Decided on my own
 
