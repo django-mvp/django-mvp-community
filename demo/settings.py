@@ -34,6 +34,8 @@ CSRF_COOKIE_SECURE = False
 INSTALLED_APPS = [
     "demo",
     "mvp_community",
+    # Prototype: reminders on a person's own schedule.
+    "reminders_prototype",
     # The notifications extra: the package it is built on.
     "generic_notifications",
     "actstream",
@@ -166,6 +168,18 @@ EASY_ICONS = {
             "activity.following": "bi bi-check2",
             "activity.unfollow": "bi bi-x-lg",
             "people": "bi bi-people",
+            "reminders": "bi bi-alarm",
+            "reminders.pause": "bi bi-pause-circle",
+            "reminders.timezone": "bi bi-globe2",
+            "reminders.add": "bi bi-plus-lg",
+            "reminders.remove": "bi bi-x-lg",
+            "reminders.email": "bi bi-envelope",
+            "reminders.later": "bi bi-clock-history",
+            "reminders.done": "bi bi-check2-circle",
+            "reminder_clock": "bi bi-clock",
+            "practice": "bi bi-journal-check",
+            "check_in": "bi bi-moon-stars",
+            "weekly": "bi bi-calendar-week",
         },
     },
 }

@@ -1,0 +1,22 @@
+{% extends "page_view.html" %}
+{% block page.content %}
+  <c-card only><c-card.body>
+    <div class="grid grid-cols-7 gap-2 text-center text-xs">
+      {% for d in days %}
+        <div class="grid gap-1 justify-items-center">
+          <span class="text-base-content/60">{{ d.short }}</span>
+          <span class="grid place-items-center size-8 rounded-full {% if d.done %}bg-success text-success-content{% else %}bg-base-200{% endif %} {% if d.today %}ring-2 ring-primary{% endif %}">{{ d.day.day }}</span>
+        </div>
+      {% endfor %}
+    </div>
+    <form method="post" class="flex flex-wrap gap-2 pt-4">
+      {% csrf_token %}
+      {% if done_today %}
+        <c-mvp.text tight class="flex-1" only>You practised today.</c-mvp.text>
+        <c-button type="submit" name="action" value="undo" ghost size="sm" only>Undo</c-button>
+      {% else %}
+        <c-button type="submit" name="action" value="log" variant="primary" only>Log today's practice</c-button>
+      {% endif %}
+    </form>
+  </c-card.body></c-card>
+{% endblock page.content %}

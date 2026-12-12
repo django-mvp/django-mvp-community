@@ -141,6 +141,21 @@ class PreferencesView(LoginRequiredMixin, MVPTemplateView):
             row["offers_frequency"] = not email_is_realtime_only(
                 row["notification_type"]
             )
+        # Prototype: reminders choose their channels on the reminders page. They are
+        # left out of this table, and their choices ride along as hidden fields,
+        # because saving this form rewrites every channel choice the person has.
+        reminder_rows = [r for r in preferences if getattr(r["notification_type"], "reminder", None)]
+        preferences = [r for r in preferences if r not in reminder_rows]
+        context["reminder_fields"] = [
+            f"{row['notification_type'].key}__{key}"
+            for row in reminder_rows
+            for key, choice in row["channels"].items()
+            if choice.get("enabled") and not choice.get("required")
+        ] + [
+            f"{row['notification_type'].key}__frequency"
+            for row in reminder_rows
+        ]
+        context["reminders_url"] = reminder_rows and "/account/reminders/"
         context["preferences"] = preferences
         context["realtime_icon"] = realtime_icon_registered()
         context["channels"] = registry.get_all_channels()

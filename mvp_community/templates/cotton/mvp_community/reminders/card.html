@@ -1,0 +1,8 @@
+{# @description The Account Center card that leads to the reminders page. #}
+{% url "reminders:list" as reminders_url %}
+<c-card href="{{ reminders_url }}" label="Reminders">
+  <c-card.header title="Reminders" icon="reminders" />
+  <c-card.body>
+    <c-mvp.text>Choose what the site reminds you about, and when.</c-mvp.text>
+  </c-card.body>
+</c-card>

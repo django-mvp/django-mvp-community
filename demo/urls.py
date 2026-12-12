@@ -9,6 +9,8 @@ from demo.views import (
     OverviewView,
     PeopleView,
     PersonView,
+    PracticeView,
+    ReminderClockView,
     PushPreviewView,
     SendNotificationView,
     SendPushView,
@@ -56,6 +58,9 @@ urlpatterns = [
     path("", include("mvp_community.integrations.notifications.urls")),
     path("", include("mvp_community.integrations.activity.urls")),
     path("", include("mvp_community.integrations.push.urls")),
+    path("", include("reminders_prototype.urls")),
+    path("practice/", PracticeView.as_view(), name="practice"),
+    path("reminder-clock/", ReminderClockView.as_view(), name="reminder_clock"),
     # django-mvp's Account Center, with a development sign-in and sign-out
     # until an account app such as allauth is installed.
     path("", include("mvp.urls")),

@@ -9,4 +9,6 @@
   {% if notification_preferences_url %}<c-mvp_community.notifications.preferences_card />{% endif %}
   {% url "mvp_community_activity:following" as following_url %}
   {% if following_url %}<c-mvp_community.activity.following_card />{% endif %}
+  {% url "reminders:list" as reminders_url %}
+  {% if reminders_url %}<c-mvp_community.reminders.card />{% endif %}
 {% endblock account.cards %}

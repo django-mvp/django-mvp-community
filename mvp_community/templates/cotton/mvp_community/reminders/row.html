@@ -1,0 +1,29 @@
+{# @description One reminder on the reminders page: what it is, when it comes, where it reaches the person, and the switch that turns it on or off. #}
+<c-vars row />
+<c-list.row class="items-center px-4 sm:px-5 py-4 {% if not row.on %}rm-off{% endif %}" data-reminder="{{ row.type.key }}" only>
+  <span class="rm-icon" aria-hidden="true"><c-icon name="{{ row.spec.icon }}" only /></span>
+  <a href="{{ row.edit_url }}" class="list-col-grow min-w-0 block group">
+    <span class="rm-name font-semibold group-hover:underline">{{ row.type.name }}</span>
+    <span class="rm-summary block text-sm text-base-content/75">{% if row.on %}{{ row.summary }}{% elif row.set_up %}Off · was {{ row.summary }}{% else %}{{ row.type.description }}{% endif %}</span>
+    {% if row.on %}
+      <span class="rm-row-meta mt-1">
+        {% if row.snoozed %}<span>Snoozed until {{ row.snoozed }}</span>{% elif row.next %}<span>Next: {{ row.next }}</span>{% endif %}
+        <span class="rm-channels {% if row.next or row.snoozed %}rm-dot{% endif %}" title="Reaches you {% for c in row.channels %}{{ c.label|lower }}{% if not forloop.last %}, {% endif %}{% endfor %}">
+          {% for c in row.channels %}<c-icon name="{{ c.icon }}" aria-hidden="true" only />{% empty %}<span class="text-warning">Every channel is off</span>{% endfor %}
+          <span class="sr-only">Reaches you {% for c in row.channels %}{{ c.label|lower }}{% if not forloop.last %}, {% endif %}{% endfor %}</span>
+        </span>
+      </span>
+    {% endif %}
+  </a>
+  <form method="post" x-data>
+    {% csrf_token %}
+    <input type="hidden" name="action" value="toggle">
+    <input type="hidden" name="kind" value="{{ row.type.key }}">
+    {% if row.on %}
+      <c-form.toggle name="enabled" checked variant="primary" aria-label="{{ row.type.name }} reminders" x-on:change="$el.form.requestSubmit()" only />
+    {% else %}
+      <c-form.toggle name="enabled" variant="primary" aria-label="{{ row.type.name }} reminders" x-on:change="$el.form.requestSubmit()" only />
+    {% endif %}
+    <noscript><c-button type="submit" size="xs" ghost only>Save</c-button></noscript>
+  </form>
+</c-list.row>

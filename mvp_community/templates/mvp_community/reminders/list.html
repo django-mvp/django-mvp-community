@@ -1,0 +1,47 @@
+{% extends "mvp/account/base.html" %}
+{% load static %}
+{% block title %}{{ page.title }}{% endblock title %}
+{% block account.content %}
+  <link rel="stylesheet" href="{% static 'mvp_community/reminders/reminders.css' %}">
+  <c-mvp.page only>
+    <c-mvp.page.title :layout="page.title_layout" only>
+      <c-slot name="heading">{{ page.title_args.title }}</c-slot>
+      <c-slot name="lead">{{ page.title_args.lead }}</c-slot>
+    </c-mvp.page.title>
+    <c-mvp_community.reminders.timezone :tz_name="tz_name" :tz_label="tz_label" :preferences_url="preferences_url" />
+    {% if paused_until %}
+      <c-alert variant="info" soft role="status" icon="reminders.pause" only>
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-2 w-full">
+          <span class="flex-1 min-w-52"><strong class="font-medium">Reminders are paused until {{ paused_until }}.</strong> Nothing is sent before then.</span>
+          <form method="post">{% csrf_token %}<input type="hidden" name="action" value="resume"><c-button type="submit" size="sm" only>Resume now</c-button></form>
+        </div>
+      </c-alert>
+    {% endif %}
+    {% if rows %}
+      <c-card only>
+        <c-list class="divide-y divide-base-200" only>
+          {% for row in rows %}<c-mvp_community.reminders.row :row="row" />{% endfor %}
+        </c-list>
+      </c-card>
+      {% if any_on and not paused_until %}
+        <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+          <c-mvp.text muted tight size="sm" only>Away for a while? Pause every reminder at once.</c-mvp.text>
+          <form method="post" class="flex items-center gap-2" x-data>
+            {% csrf_token %}
+            <input type="hidden" name="action" value="pause">
+            <c-join only>
+              <c-form.select name="days" size="sm" class="join-item w-auto" aria-label="How long to pause" only>
+                {% for days, label in pauses %}<option value="{{ days }}">{{ label }}</option>{% endfor %}
+              </c-form.select>
+              <c-button type="submit" size="sm" class="join-item" only>Pause</c-button>
+            </c-join>
+          </form>
+        </div>
+      {% endif %}
+    {% else %}
+      <c-card only><c-card.body>
+        <c-mvp.page.list.empty icon="reminders" heading="No reminders here" message="This site has nothing to remind you about." only />
+      </c-card.body></c-card>
+    {% endif %}
+  </c-mvp.page>
+{% endblock account.content %}

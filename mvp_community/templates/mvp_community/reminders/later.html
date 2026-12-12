@@ -1,0 +1,15 @@
+{% extends "page_view.html" %}
+{% load static %}
+{% block page.lead %}{{ spec.subject }}. When should we remind you again?{% endblock page.lead %}
+{% block page.content %}
+  <link rel="stylesheet" href="{% static 'mvp_community/reminders/reminders.css' %}">
+  <form method="post" class="rm-later">
+    {% csrf_token %}
+    {% for minutes, label, at in choices %}
+      <button type="submit" name="minutes" value="{{ minutes }}" class="btn {% if forloop.counter == 2 %}btn-primary{% endif %}">
+        <span>{{ label }}</span><span class="text-xs font-normal opacity-70">at {{ at }}</span>
+      </button>
+    {% endfor %}
+  </form>
+  <c-mvp.text muted size="sm" class="pt-4" only>Your usual reminders carry on as before. <a class="link" href="{% url "reminders:edit" type.key %}">Change when they come</a></c-mvp.text>
+{% endblock page.content %}

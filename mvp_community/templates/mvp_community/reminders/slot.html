@@ -1,0 +1,16 @@
+<div class="rm-slot" data-slot>
+  <fieldset class="rm-days" aria-label="Days">
+    {% for d in days %}
+      <label class="rm-day" title="{{ d.name }}">
+        <input type="checkbox" name="slot-{{ i }}-days" value="{{ d.value }}"{% if d.value in chosen %} checked{% endif %} aria-label="{{ d.name }}">
+        <span aria-hidden="true">{{ d.letter }}</span>
+      </label>
+    {% endfor %}
+  </fieldset>
+  <label class="flex items-center gap-2">
+    <span class="rm-at">at</span>
+    <input type="time" name="slot-{{ i }}-time" value="{{ at }}" class="input input-sm rm-time" aria-label="Time" required>
+  </label>
+  <button type="button" class="btn btn-ghost btn-sm btn-square rm-remove" aria-label="Remove this time" x-show="count > 1" x-on:click="remove($el)"><c-icon name="reminders.remove" aria-hidden="true" only /></button>
+  {% if error %}<p class="rm-slot-error" role="alert">{{ error }}</p>{% endif %}
+</div>

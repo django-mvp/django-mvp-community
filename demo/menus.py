@@ -23,6 +23,16 @@ AppMenu.extend(
             extra_context={"label": "Push previews", "icon": "push_preview"},
         ),
         MenuItem(
+            name="practice",
+            view_name="practice",
+            extra_context={"label": "Practice", "icon": "practice"},
+        ),
+        MenuItem(
+            name="reminder_clock",
+            view_name="reminder_clock",
+            extra_context={"label": "Reminder clock", "icon": "reminder_clock"},
+        ),
+        MenuItem(
             name="feed",
             view_name="feed",
             extra_context={"label": "Your feed", "icon": "activity"},

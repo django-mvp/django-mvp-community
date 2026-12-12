@@ -1,0 +1,30 @@
+{% extends "page_view.html" %}
+{% block page.content %}
+  <c-card only>
+    <c-card.header title="Play a moment" icon="reminder_clock" />
+    <c-card.body>
+      <c-mvp.text tight size="sm" muted only>{% if ticking %}The dev server sends due reminders every minute on its own.{% else %}Nothing sends reminders on its own here: run them now, or play a moment.{% endif %} Playing a moment sends whatever is due in the minute before it, in your timezone, without moving anything's schedule.</c-mvp.text>
+      <form method="post" class="flex flex-wrap items-center gap-2 pt-3">
+        {% csrf_token %}
+        <input type="datetime-local" name="moment" value="{{ now_local }}" class="input input-sm w-auto" aria-label="Moment to play">
+        <c-button type="submit" name="action" value="play" size="sm" variant="primary" only>Play this moment</c-button>
+        <c-button type="submit" name="action" value="now" size="sm" ghost only>Send what's due now</c-button>
+      </form>
+    </c-card.body>
+  </c-card>
+  <c-card only>
+    <c-card.header title="Scheduled" icon="reminders" />
+    <c-card.body tight>
+      <c-table aria-label="Reminders that are on" only>
+        <thead><tr><th>Who</th><th>Reminder</th><th>When</th><th>Next</th></tr></thead>
+        <tbody>
+          {% for r in rows %}
+            <tr><td>{{ r.user }}</td><td>{{ r.name }}</td><td>{{ r.summary }} <span class="text-base-content/60 text-xs block">{{ r.tz }}</span></td><td class="whitespace-nowrap">{{ r.next }}</td></tr>
+          {% empty %}
+            <tr><td colspan="4" class="text-base-content/60">No reminders are on.</td></tr>
+          {% endfor %}
+        </tbody>
+      </c-table>
+    </c-card.body>
+  </c-card>
+{% endblock page.content %}

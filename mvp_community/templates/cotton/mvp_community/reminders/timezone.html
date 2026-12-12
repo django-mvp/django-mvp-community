@@ -1,0 +1,22 @@
+{# @description The line saying which timezone reminders follow, with a link to change it, and an offer to take this device's timezone when it differs. #}
+<c-vars tz_name tz_label preferences_url />
+<div x-data="{ device: Intl.DateTimeFormat().resolvedOptions().timeZone, saved: '{{ tz_name|escapejs }}' }">
+  <p class="rm-tz">
+    <c-icon name="reminders.timezone" aria-hidden="true" only />
+    <span>Times are in <strong class="font-medium">{{ tz_label }}</strong></span>
+    <a class="link" href="{{ preferences_url }}">Change</a>
+  </p>
+  <template x-if="device && device !== saved">
+    <c-alert variant="warning" soft role="status" icon="reminders.timezone" class="mt-3" only>
+      <div class="flex flex-wrap items-center gap-x-4 gap-y-2 w-full">
+        <span class="flex-1 min-w-52">This device is set to <strong class="font-medium" x-text="device.replaceAll('_', ' ')"></strong>. Your reminders still follow {{ tz_name }} time.</span>
+        <form method="post" action="{% url "reminders:list" %}">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="timezone">
+          <input type="hidden" name="timezone" x-bind:value="device">
+          <c-button type="submit" size="sm" only><span x-text="'Use ' + device.split('/').pop().replaceAll('_', ' ') + ' time'"></span></c-button>
+        </form>
+      </div>
+    </c-alert>
+  </template>
+</div>

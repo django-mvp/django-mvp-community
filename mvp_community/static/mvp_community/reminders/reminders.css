@@ -1,0 +1,38 @@
+/* Reminders prototype: the pieces no installed component draws. */
+.rm-days { display: flex; gap: .25rem; }
+.rm-day { position: relative; }
+.rm-day input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
+.rm-day span {
+  display: grid; place-items: center; width: 2.25rem; height: 2.25rem; border-radius: 9999px;
+  border: 1px solid var(--color-base-300); font-size: .8125rem; font-weight: 600; user-select: none;
+  color: color-mix(in oklab, var(--color-base-content) 75%, transparent);
+  transition: background-color .12s, color .12s, border-color .12s;
+}
+.rm-day input:checked + span { background: var(--color-primary); color: var(--color-primary-content); border-color: var(--color-primary); }
+.rm-day input:focus-visible + span { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+.rm-day:hover input:not(:checked) + span { border-color: color-mix(in oklab, var(--color-base-content) 40%, transparent); }
+@media (min-width: 40rem) { .rm-day span { width: 2.5rem; height: 2.5rem; font-size: .875rem; } }
+.rm-slot { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1rem; padding: .875rem 0; }
+.rm-slot + .rm-slot { border-top: 1px solid var(--color-base-200); }
+.rm-slot .rm-time { width: 7.5rem; font-variant-numeric: tabular-nums; }
+.rm-slot .rm-at { font-size: .875rem; color: color-mix(in oklab, var(--color-base-content) 60%, transparent); }
+.rm-slot .rm-remove { margin-inline-start: auto; }
+.rm-slot-error { flex-basis: 100%; color: var(--color-error); font-size: .8125rem; }
+.rm-upcoming { display: grid; gap: .375rem; margin: 0; padding: 0; list-style: none; }
+.rm-upcoming li { display: flex; align-items: center; gap: .5rem; font-variant-numeric: tabular-nums; }
+.rm-upcoming li::before { content: ""; width: .375rem; height: .375rem; border-radius: 9999px; background: var(--color-primary); flex: none; }
+.rm-upcoming li:first-child { font-weight: 600; }
+.rm-preview { border-radius: var(--radius-box); background: var(--color-base-200); padding: 1rem 1.125rem; }
+.rm-row-meta { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .75rem; font-size: .8125rem; color: color-mix(in oklab, var(--color-base-content) 65%, transparent); }
+.rm-row-meta .rm-dot::before { content: "·"; margin-inline-end: .75rem; }
+.rm-channels { display: inline-flex; gap: .375rem; align-items: center; }
+.rm-off .rm-name, .rm-off .rm-summary { color: color-mix(in oklab, var(--color-base-content) 55%, transparent); }
+.rm-icon { display: grid; place-items: center; width: 2.5rem; height: 2.5rem; border-radius: var(--radius-field); background: color-mix(in oklab, var(--color-primary) 12%, transparent); color: var(--color-primary); font-size: 1.125rem; flex: none; }
+.rm-off .rm-icon { background: var(--color-base-200); color: color-mix(in oklab, var(--color-base-content) 45%, transparent); }
+.rm-tz { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .5rem; font-size: .875rem; color: color-mix(in oklab, var(--color-base-content) 70%, transparent); }
+.rm-channel-row { display: flex; align-items: center; gap: .75rem; padding: .625rem 0; }
+.rm-channel-row + .rm-channel-row { border-top: 1px solid var(--color-base-200); }
+.rm-log { display: grid; grid-template-columns: 1fr auto; gap: .5rem 1rem; align-items: center; font-size: .875rem; }
+.rm-later { display: grid; gap: .5rem; }
+@media (min-width: 40rem) { .rm-later { grid-template-columns: repeat(3, 1fr); } }
+.rm-later button { height: auto; padding-block: .875rem; flex-direction: column; gap: .125rem; }

@@ -1,0 +1,102 @@
+{% extends "mvp/account/base.html" %}
+{% load static %}
+{% block title %}{{ page.title }}{% endblock title %}
+{% block account.content %}
+  <link rel="stylesheet" href="{% static 'mvp_community/reminders/reminders.css' %}">
+  <c-mvp.page only>
+    <c-mvp.page.title :layout="page.title_layout" only>
+      <c-slot name="heading">{{ page.title_args.title }}</c-slot>
+      <c-slot name="lead">{{ page.title_args.lead }}</c-slot>
+    </c-mvp.page.title>
+    <form method="post" id="reminder-form" x-data="{ next: {{ next_index }}, count: {{ slots|length }},
+        add() { this.$refs.rows.insertAdjacentHTML('beforeend', this.$refs.blank.innerHTML.replaceAll('__i__', this.next++)); this.count++; this.$nextTick(() => document.body.dispatchEvent(new Event('rm-rows'))) },
+        remove(el) { el.closest('[data-slot]').remove(); this.count--; document.body.dispatchEvent(new Event('rm-rows')) } }"
+      class="grid gap-6">
+      {% csrf_token %}
+      <c-card only>
+        <c-card.header title="When" icon="reminders" />
+        <c-card.body>
+          <c-mvp_community.reminders.timezone :tz_name="tz_name" :tz_label="tz_label" :preferences_url="preferences_url" />
+          <div x-ref="rows" class="pt-1">
+            {% for slot in slots %}{% include "mvp_community/reminders/slot.html" with i=slot.index chosen=slot.days at=slot.time error=slot.error %}{% endfor %}
+          </div>
+          <template x-ref="blank">{% include "mvp_community/reminders/slot.html" with i="__i__" chosen=None at="" error="" %}</template>
+          <div>
+            <c-button type="button" size="sm" ghost x-on:click="add()" only><c-icon name="reminders.add" aria-hidden="true" only /> Add another time</c-button>
+          </div>
+          <div class="rm-preview mt-2" aria-live="polite"
+               hx-get="{% url "reminders:preview" type.key %}" hx-include="#reminder-form"
+               hx-trigger="change from:#reminder-form, rm-rows from:body">
+            {% include "mvp_community/reminders/preview.html" %}
+          </div>
+        </c-card.body>
+      </c-card>
+
+      <c-card only>
+        <c-card.header title="How it reaches you" icon="notifications" />
+        <c-card.body>
+          <div>
+            {% for c in channels %}
+              <label class="rm-channel-row cursor-pointer">
+                <c-icon name="{{ c.icon }}" class="text-lg text-base-content/70" aria-hidden="true" only />
+                <span class="flex-1">
+                  {{ c.label }}
+                  {% if c.key == "push" and c.enabled and push_devices == 0 %}
+                    <span class="block text-xs text-warning">No browser of yours receives push yet. <a class="link" href="{{ push_settings_url }}">Turn on push</a></span>
+                  {% elif c.key == "push" and push_devices %}
+                    <span class="block text-xs text-base-content/60">To {{ push_devices }} browser{{ push_devices|pluralize }}</span>
+                  {% elif c.key == "email" %}
+                    <span class="block text-xs text-base-content/60">Sent as it happens, never in a digest</span>
+                  {% endif %}
+                </span>
+                {% if c.required %}
+                  <c-form.toggle name="channel-{{ c.key }}" checked disabled variant="primary" title="Always sent" only />
+                {% elif c.enabled %}
+                  <c-form.toggle name="channel-{{ c.key }}" checked variant="primary" only />
+                {% else %}
+                  <c-form.toggle name="channel-{{ c.key }}" variant="primary" only />
+                {% endif %}
+              </label>
+            {% endfor %}
+            {% if spec.done_on %}
+              <label class="rm-channel-row cursor-pointer">
+                <c-icon name="reminders.done" class="text-lg text-base-content/70" aria-hidden="true" only />
+                <span class="flex-1">{{ spec.done_label }}<span class="block text-xs text-base-content/60">If you've already done it that day, the reminder stays quiet.</span></span>
+                {% if not reminder or reminder.skip_when_done %}
+                  <c-form.toggle name="skip_when_done" checked variant="primary" only />
+                {% else %}
+                  <c-form.toggle name="skip_when_done" variant="primary" only />
+                {% endif %}
+              </label>
+            {% endif %}
+          </div>
+        </c-card.body>
+      </c-card>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <c-button type="submit" variant="primary" name="action" value="save" only>{% if on %}Save{% else %}Turn on{% endif %}</c-button>
+        <c-button type="submit" ghost name="action" value="test" formnovalidate only>Send a test now</c-button>
+        {% if on %}<c-button type="submit" ghost name="action" value="off" class="sm:ms-auto text-error" formnovalidate only>Turn off</c-button>{% endif %}
+      </div>
+    </form>
+
+    {% if log %}
+      <c-card only>
+        <c-card.header title="Lately" icon="reminders.later" />
+        <c-card.body>
+          <div class="rm-log">
+            {% for entry in log %}
+              <span>{{ entry.when }}{% if entry.channel_labels %}<span class="block text-xs text-base-content/60">{{ entry.channel_labels|capfirst }}</span>{% endif %}</span>
+              {% if entry.outcome == "sent" %}<c-badge soft size="sm" variant="success" text="Sent" only />
+              {% elif entry.outcome == "test" %}<c-badge soft size="sm" text="Test" only />
+              {% elif entry.outcome == "snoozed" %}<c-badge soft size="sm" variant="info" text="Sent after Later" only />
+              {% elif entry.outcome == "skipped_done" %}<c-badge soft size="sm" text="Skipped, already done" only />
+              {% elif entry.outcome == "paused" %}<c-badge soft size="sm" variant="warning" text="Skipped, paused" only />
+              {% else %}<c-badge soft size="sm" variant="error" text="Missed" only />{% endif %}
+            {% endfor %}
+          </div>
+        </c-card.body>
+      </c-card>
+    {% endif %}
+  </c-mvp.page>
+{% endblock account.content %}

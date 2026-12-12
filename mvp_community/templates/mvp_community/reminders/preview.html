@@ -1,0 +1,14 @@
+{% if preview.invalid %}
+  <c-mvp.text muted tight size="sm" only>Choose at least one day and a time on every row to see when your reminders come.</c-mvp.text>
+{% else %}
+  <p class="text-sm font-medium pb-2">{{ preview.summary }}</p>
+  {% if preview.paused %}<c-mvp.text muted tight size="sm" class="pb-2" only>Paused until {{ preview.paused }}, so the first comes after that.</c-mvp.text>{% endif %}
+  <ul class="rm-upcoming" aria-label="Your next reminders">
+    {% for m in preview.moments %}
+      <li>{{ m.label }}{% if m.shifted %} <span class="text-xs text-base-content/60">(clocks go forward over {{ m.asked }})</span>{% endif %}</li>
+    {% endfor %}
+  </ul>
+  {% for change in preview.changes %}
+    <c-mvp.text muted tight size="sm" class="pt-3" only>The clocks go {{ change.direction }} {{ change.label }}. Your reminders stay at the same time on your clock.</c-mvp.text>
+  {% endfor %}
+{% endif %}

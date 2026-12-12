@@ -90,6 +90,10 @@
               </tbody>
           </c-table>
         </c-card.body></c-card>
+        {% for field in reminder_fields %}<input type="hidden" name="{{ field }}" value="{% if field|slice:"-11:" == "__frequency" %}realtime{% else %}on{% endif %}">{% endfor %}
+        {% if reminders_url %}
+          <c-mvp.text muted tight size="sm" class="pt-3" only>Reminders choose where they reach you on <a class="link" href="{{ reminders_url }}">their own page</a>.</c-mvp.text>
+        {% endif %}
         <div class="flex justify-end pt-4">
           <c-button variant="primary" type="submit" only>{% trans "Save" %}</c-button>
         </div>

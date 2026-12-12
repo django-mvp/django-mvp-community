@@ -9,6 +9,7 @@ from django.contrib.auth.models import Group
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse
+from django.utils import timezone
 from django.views import View
 from generic_notifications import send_notification
 from generic_notifications.models import Notification
@@ -217,3 +218,118 @@ class SendPushView(LoginRequiredMixin, View):
             "Browsers with push turned on show it now.",
         )
         return redirect(f"{reverse('push_preview')}#{key}")
+
+
+class PracticeView(LoginRequiredMixin, MVPTemplateView):
+    """A stand-in for the thing a practice reminder nudges toward: log a practice."""
+
+    template_name = "demo/practice.html"
+    page_title = "Practice"
+    page_lead = "The demo's stand-in for a practice. Logging one keeps today's practice reminder quiet."
+
+    def get_context_data(self, **kwargs):
+        """The last two weeks, and whether today is logged."""
+        from datetime import timedelta
+
+        from reminders_prototype.schedule import DAY_SHORT, user_timezone
+
+        context = super().get_context_data(**kwargs)
+        today = timezone.now().astimezone(user_timezone(self.request.user)).date()
+        logged = set(self.request.user.practice_days.values_list("day", flat=True))
+        context["days"] = [
+            {"day": d, "short": DAY_SHORT[d.weekday()], "done": d in logged, "today": d == today}
+            for d in (today - timedelta(days=n) for n in range(13, -1, -1))
+        ]
+        context["done_today"] = today in logged
+        return context
+
+    def post(self, request):
+        """Log today's practice, or take it back."""
+        from reminders_prototype.schedule import user_timezone
+
+        from .models import PracticeDay
+
+        today = timezone.now().astimezone(user_timezone(request.user)).date()
+        if request.POST.get("action") == "undo":
+            PracticeDay.objects.filter(user=request.user, day=today).delete()
+            messages.success(request, "Today's practice is no longer logged.")
+        else:
+            PracticeDay.objects.get_or_create(user=request.user, day=today)
+            messages.success(request, "Practice logged. Today's practice reminder will stay quiet.")
+        return redirect("practice")
+
+
+class ReminderClockView(LoginRequiredMixin, MVPTemplateView):
+    """The demo's stand-in for cron: what is scheduled, and a button to play any moment."""
+
+    template_name = "demo/reminder_clock.html"
+    page_title = "Reminder clock"
+    page_lead = (
+        "A real project runs send_due_reminders once a minute. The demo's dev server does "
+        "too. Here you can see what is scheduled and play any moment to see what it sends."
+    )
+
+    def get_context_data(self, **kwargs):
+        """Every reminder that is on, for every account, with when it next comes."""
+        import os
+
+        from reminders_prototype.kinds import get_reminder_type
+        from reminders_prototype.models import Reminder
+        from reminders_prototype.schedule import describe_slots, humanise_moment, upcoming, user_timezone
+
+        context = super().get_context_data(**kwargs)
+        now = timezone.now()
+        rows = []
+        for reminder in Reminder.objects.filter(enabled=True).select_related("user").prefetch_related("slots"):
+            kind = get_reminder_type(reminder.kind)
+            if kind is None:
+                continue
+            tz = user_timezone(reminder.user)
+            nxt = upcoming(list(reminder.slots.all()), tz, now, 1)
+            rows.append(
+                {
+                    "user": reminder.user,
+                    "name": kind.name,
+                    "tz": tz.key,
+                    "summary": describe_slots(list(reminder.slots.all())),
+                    "next": humanise_moment(nxt[0][0], now, tz) if nxt else "",
+                    "next_at": nxt[0][0] if nxt else None,
+                }
+            )
+        rows.sort(key=lambda r: (r["next_at"] is None, r["next_at"] or now))
+        context["rows"] = rows
+        context["ticking"] = bool(os.environ.get("DEMO_REMINDER_TICKER"))
+        context["now_local"] = timezone.localtime(now).strftime("%Y-%m-%dT%H:%M")
+        return context
+
+    def post(self, request):
+        """Send what is due now, or play back one moment in the viewer's timezone."""
+        from datetime import datetime, timedelta
+
+        from reminders_prototype.delivery import send_due
+
+        if request.POST.get("action") == "play":
+            try:
+                moment = timezone.make_aware(datetime.fromisoformat(request.POST["moment"]))
+            except (KeyError, ValueError):
+                messages.error(request, "Choose a date and time to play.")
+                return redirect("reminder_clock")
+            results = send_due(now=moment, since=moment - timedelta(minutes=1))
+        else:
+            results = send_due()
+        if not results:
+            messages.info(request, "Nothing was due.")
+        for reminder, moment, outcome in results:
+            messages.success(
+                request,
+                f"{reminder.user}: {get_reminder_name(reminder.kind)} — {outcome.replace('_', ' ')}.",
+            )
+        return redirect("reminder_clock")
+
+
+def get_reminder_name(key):
+    """A reminder type's name."""
+    from reminders_prototype.kinds import get_reminder_type
+
+    kind = get_reminder_type(key)
+    return kind.name if kind else key
