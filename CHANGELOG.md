@@ -22,6 +22,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+<!-- scriv-insert-here -->
+
+## [v0.2.3] - 2026-12-28
+
+### Changed
+
+- The lock file, used for development and CI, moves to django-mvp 0.52.1 and django-cotton 2.10.0
+
+- A draft pull request, and one that changes only documentation or a release, no longer runs the test suite. A change to the code or its configuration still does. A failure of the tests on `main` opens an issue, and a lock file conflict between `main` and an open pull request is resolved automatically.
+
+- django-mvp 0.54 is allowed.
+
 ## [v0.2.2] - 2026-12-14
 
 ### Changed
