@@ -232,7 +232,7 @@ class TestAccountBadgesView:
         hold(27, "many")
         assert queries() == few
 
-    def test_the_page_runs_the_same_queries_for_badges_awarded_by_hand_by_different_staff(
+    def test_the_page_runs_the_same_queries_for_badges_given_by_many_staff(
         self, client, signed_in, define_badge
     ) -> None:
         def hold(count, prefix):
