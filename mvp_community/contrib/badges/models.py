@@ -72,9 +72,11 @@ class Badge(models.Model):
         _("secret"),
         default=False,
         help_text=_(
-            "Hides the name and description from anyone who has not earned it."
+            "Hides the name and description from anyone who has not earned it. "
+            "Earlier activity entries that name the badge stay as they are."
         ),
     )
+    # Not indexed: a site has tens of badges, so sorting them by this costs nothing.
     award_count = models.PositiveIntegerField(
         _("people who earned it"),
         default=0,

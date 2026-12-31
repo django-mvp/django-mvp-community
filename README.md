@@ -189,9 +189,12 @@ naming what replaces it.
 - **Badges**: the app `mvp_community.contrib.badges` and its `badges` module
   (`BadgeDefinition`, `Tier`, `register`, `check`, `award` and `revoke`), the
   `badge_awarded` and `badge_revoked` signals, `PersonBadges`, the
-  `MVP_COMMUNITY_BADGES` setting, the `badges_sweep` command, and the
-  components `<c-mvp_community.badges.medal>`, `tier`, `badge`, `list` and
-  `progress`. They are described in
+  `MVP_COMMUNITY_BADGES` setting, `BadgeListView`, the URLs in
+  `mvp_community.contrib.badges.urls` (namespace `mvp_community_badges`), the
+  `person_badges` template tag, the `badges_sweep` command, and the
+  components `<c-mvp_community.badges.medal>`, `tier`, `badge`, `list`,
+  `progress`, `featured`, `card`, `award_row`, `progress_row` and
+  `account_card`. They are described in
   [Badges](https://github.com/django-mvp/django-mvp-community/blob/main/docs/developer/badges.md).
 
 ## Contributing

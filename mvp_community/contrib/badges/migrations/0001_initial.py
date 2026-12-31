@@ -88,7 +88,7 @@ class Migration(migrations.Migration):
                     "secret",
                     models.BooleanField(
                         default=False,
-                        help_text="Hides the name and description from anyone who has not earned it.",
+                        help_text="Hides the name and description from anyone who has not earned it. Earlier activity entries that name the badge stay as they are.",
                         verbose_name="secret",
                     ),
                 ),

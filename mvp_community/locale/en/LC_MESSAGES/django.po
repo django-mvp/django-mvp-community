@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: django-mvp-community\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-31 14:54-0600\n"
+"POT-Creation-Date: 2026-12-31 16:53-0600\n"
 "PO-Revision-Date: 2026-11-05 00:00+0000\n"
 "Last-Translator: Samuel Jennings <samuel.scott.jennings@gmail.com>\n"
 "Language-Team: English\n"
@@ -20,38 +20,43 @@ msgstr ""
 msgid "Community"
 msgstr ""
 
-#: mvp_community/contrib/badges/admin.py:31
+#: mvp_community/contrib/badges/admin.py:39
+#, python-format
+msgid "There is no icon named %(name)s in the site's icon settings."
+msgstr ""
+
+#: mvp_community/contrib/badges/admin.py:65
 #: mvp_community/contrib/badges/models.py:45
 msgid "name"
 msgstr ""
 
-#: mvp_community/contrib/badges/admin.py:36
+#: mvp_community/contrib/badges/admin.py:70
 msgid "tiers"
 msgstr ""
 
-#: mvp_community/contrib/badges/admin.py:48
+#: mvp_community/contrib/badges/admin.py:82
 msgid "award it"
 msgstr ""
 
-#: mvp_community/contrib/badges/admin.py:59
+#: mvp_community/contrib/badges/admin.py:93
 msgid "Award this badge to someone"
 msgstr ""
 
-#: mvp_community/contrib/badges/admin.py:112
+#: mvp_community/contrib/badges/admin.py:146
 msgid "badge and tier"
 msgstr ""
 
-#: mvp_community/contrib/badges/admin.py:113
+#: mvp_community/contrib/badges/admin.py:147
 msgid "Every badge that is on, with each of its tiers."
 msgstr ""
 
-#: mvp_community/contrib/badges/admin.py:156
-#: mvp_community/contrib/badges/admin.py:248
+#: mvp_community/contrib/badges/admin.py:190
+#: mvp_community/contrib/badges/admin.py:286
 msgid "This person already has that badge and tier."
 msgstr ""
 
-#: mvp_community/contrib/badges/admin.py:181
-#: mvp_community/contrib/badges/models.py:249
+#: mvp_community/contrib/badges/admin.py:219
+#: mvp_community/contrib/badges/models.py:254
 msgid "tier"
 msgstr ""
 
@@ -61,10 +66,10 @@ msgstr ""
 #: mvp_community/contrib/badges/templates/cotton/mvp_community/badges/account_card.html:5
 #: mvp_community/contrib/badges/templates/cotton/mvp_community/badges/featured.html:10
 #: mvp_community/contrib/badges/templates/cotton/mvp_community/badges/list.html:6
-#: mvp_community/contrib/badges/views.py:33
 #: mvp_community/contrib/badges/views.py:34
-#: mvp_community/contrib/badges/views.py:101
-#: mvp_community/contrib/badges/views.py:102
+#: mvp_community/contrib/badges/views.py:35
+#: mvp_community/contrib/badges/views.py:108
+#: mvp_community/contrib/badges/views.py:109
 msgid "Badges"
 msgstr ""
 
@@ -130,142 +135,142 @@ msgid "secret"
 msgstr ""
 
 #: mvp_community/contrib/badges/models.py:75
-msgid "Hides the name and description from anyone who has not earned it."
+msgid "Hides the name and description from anyone who has not earned it. Earlier activity entries that name the badge stay as they are."
 msgstr ""
 
-#: mvp_community/contrib/badges/models.py:79
+#: mvp_community/contrib/badges/models.py:81
 msgid "people who earned it"
 msgstr ""
 
-#: mvp_community/contrib/badges/models.py:82
+#: mvp_community/contrib/badges/models.py:84
 msgid "How many people hold an award of this badge. Kept by the app."
 msgstr ""
 
-#: mvp_community/contrib/badges/models.py:85
+#: mvp_community/contrib/badges/models.py:87
 msgid "created"
 msgstr ""
 
-#: mvp_community/contrib/badges/models.py:87
+#: mvp_community/contrib/badges/models.py:89
 msgid "When the badge was first stored."
 msgstr ""
 
-#: mvp_community/contrib/badges/models.py:91
-#: mvp_community/contrib/badges/models.py:245
-#: mvp_community/contrib/badges/models.py:359
+#: mvp_community/contrib/badges/models.py:93
+#: mvp_community/contrib/badges/models.py:250
+#: mvp_community/contrib/badges/models.py:364
 msgid "badge"
 msgstr ""
 
-#: mvp_community/contrib/badges/models.py:92
+#: mvp_community/contrib/badges/models.py:94
 msgid "badges"
 msgstr ""
 
-#: mvp_community/contrib/badges/models.py:238
-#: mvp_community/contrib/badges/models.py:352
+#: mvp_community/contrib/badges/models.py:243
+#: mvp_community/contrib/badges/models.py:357
 msgid "person"
 msgstr ""
 
-#: mvp_community/contrib/badges/models.py:239
+#: mvp_community/contrib/badges/models.py:244
 msgid "The person who earned it."
 msgstr ""
 
-#: mvp_community/contrib/badges/models.py:246
+#: mvp_community/contrib/badges/models.py:251
 msgid "The badge earned."
 msgstr ""
 
-#: mvp_community/contrib/badges/models.py:251
+#: mvp_community/contrib/badges/models.py:256
 msgid "Which of the badge's tiers, counting from 1 for the lowest."
 msgstr ""
 
-#: mvp_community/contrib/badges/models.py:258
+#: mvp_community/contrib/badges/models.py:263
 msgid "earned for (type)"
 msgstr ""
 
-#: mvp_community/contrib/badges/models.py:260
+#: mvp_community/contrib/badges/models.py:265
 msgid "The kind of thing it was earned for, when the badge is earned once per object."
 msgstr ""
 
-#: mvp_community/contrib/badges/models.py:266
+#: mvp_community/contrib/badges/models.py:271
 msgid "earned for (id)"
 msgstr ""
 
-#: mvp_community/contrib/badges/models.py:271
+#: mvp_community/contrib/badges/models.py:276
 msgid "The thing it was earned for, when the badge is earned once per object."
 msgstr ""
 
-#: mvp_community/contrib/badges/models.py:277
+#: mvp_community/contrib/badges/models.py:282
 msgid "awarded"
 msgstr ""
 
-#: mvp_community/contrib/badges/models.py:280
+#: mvp_community/contrib/badges/models.py:285
 msgid "When it was earned."
 msgstr ""
 
-#: mvp_community/contrib/badges/models.py:288
+#: mvp_community/contrib/badges/models.py:293
 msgid "awarded by"
 msgstr ""
 
-#: mvp_community/contrib/badges/models.py:289
+#: mvp_community/contrib/badges/models.py:294
 msgid "Who awarded it by hand. Empty when it was earned."
 msgstr ""
 
-#: mvp_community/contrib/badges/models.py:292
+#: mvp_community/contrib/badges/models.py:297
 msgid "awarded by hand"
 msgstr ""
 
-#: mvp_community/contrib/badges/models.py:295
+#: mvp_community/contrib/badges/models.py:300
 msgid "Set when a person awarded it, not a check. A check never takes it back, even after the person who awarded it is deleted."
 msgstr ""
 
-#: mvp_community/contrib/badges/models.py:300
+#: mvp_community/contrib/badges/models.py:305
 msgid "featured"
 msgstr ""
 
-#: mvp_community/contrib/badges/models.py:302
+#: mvp_community/contrib/badges/models.py:307
 msgid "Shown on the person's profile."
 msgstr ""
 
-#: mvp_community/contrib/badges/models.py:305
+#: mvp_community/contrib/badges/models.py:310
 msgid "hidden"
 msgstr ""
 
-#: mvp_community/contrib/badges/models.py:307
+#: mvp_community/contrib/badges/models.py:312
 msgid "Kept off the person's profile."
 msgstr ""
 
-#: mvp_community/contrib/badges/models.py:313
+#: mvp_community/contrib/badges/models.py:318
 msgid "award"
 msgstr ""
 
-#: mvp_community/contrib/badges/models.py:314
+#: mvp_community/contrib/badges/models.py:319
 msgid "awards"
 msgstr ""
 
-#: mvp_community/contrib/badges/models.py:353
+#: mvp_community/contrib/badges/models.py:358
 msgid "The person measured."
 msgstr ""
 
-#: mvp_community/contrib/badges/models.py:360
+#: mvp_community/contrib/badges/models.py:365
 msgid "The badge measured."
 msgstr ""
 
-#: mvp_community/contrib/badges/models.py:363
+#: mvp_community/contrib/badges/models.py:368
 msgid "value"
 msgstr ""
 
-#: mvp_community/contrib/badges/models.py:365
+#: mvp_community/contrib/badges/models.py:370
 msgid "The number the badge measured, such as posts written."
 msgstr ""
 
-#: mvp_community/contrib/badges/models.py:368
+#: mvp_community/contrib/badges/models.py:373
 msgid "updated"
 msgstr ""
 
-#: mvp_community/contrib/badges/models.py:370
+#: mvp_community/contrib/badges/models.py:375
 msgid "When it was last measured."
 msgstr ""
 
-#: mvp_community/contrib/badges/models.py:374
-#: mvp_community/contrib/badges/models.py:375
+#: mvp_community/contrib/badges/models.py:379
+#: mvp_community/contrib/badges/models.py:380
 msgid "progress"
 msgstr ""
 
@@ -416,55 +421,55 @@ msgstr ""
 msgid "Your badges"
 msgstr ""
 
-#: mvp_community/contrib/badges/views.py:18
+#: mvp_community/contrib/badges/views.py:19
 #, python-format
 msgid "%(badge)s is on your profile."
 msgstr ""
 
-#: mvp_community/contrib/badges/views.py:20
+#: mvp_community/contrib/badges/views.py:21
 #, python-format
 msgid "%(badge)s is no longer featured."
 msgstr ""
 
-#: mvp_community/contrib/badges/views.py:23
+#: mvp_community/contrib/badges/views.py:24
 #, python-format
 msgid "%(badge)s is hidden from your profile."
 msgstr ""
 
-#: mvp_community/contrib/badges/views.py:25
+#: mvp_community/contrib/badges/views.py:26
 #, python-format
 msgid "%(badge)s shows on your profile again."
 msgstr ""
 
-#: mvp_community/contrib/badges/views.py:34
-#: mvp_community/integrations/activity/views.py:100
+#: mvp_community/contrib/badges/views.py:35
+#: mvp_community/integrations/activity/views.py:101
 #: mvp_community/integrations/notifications/views.py:131
 msgid "Account Center"
 msgstr ""
 
-#: mvp_community/contrib/badges/views.py:71
+#: mvp_community/contrib/badges/views.py:72
 msgid "You do not hold that badge."
 msgstr ""
 
-#: mvp_community/contrib/badges/views.py:79
+#: mvp_community/contrib/badges/views.py:85
 #, python-format
 msgid "You can feature %(limit)s badges. Stop featuring one first."
 msgstr ""
 
 #: mvp_community/integrations/activity/menus.py:12
-#: mvp_community/integrations/activity/views.py:98
-#: mvp_community/integrations/activity/views.py:100
+#: mvp_community/integrations/activity/views.py:99
+#: mvp_community/integrations/activity/views.py:101
 #: mvp_community/templates/cotton/mvp_community/activity/following_card.html:4
 #: mvp_community/templates/cotton/mvp_community/activity/following_card.html:5
 #: mvp_community/templates/mvp_community/activity/feed.html:5
 msgid "Following"
 msgstr ""
 
-#: mvp_community/integrations/activity/views.py:36
+#: mvp_community/integrations/activity/views.py:37
 msgid "Activity"
 msgstr ""
 
-#: mvp_community/integrations/activity/views.py:99
+#: mvp_community/integrations/activity/views.py:100
 msgid "The people and things whose activity reaches your feed."
 msgstr ""
 

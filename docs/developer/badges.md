@@ -60,7 +60,7 @@ A `BadgeDefinition` has these attributes:
 | `description` | What it takes to earn it, in a sentence. |
 | `icon` | The name of an icon you register in your `EASY_ICONS` setting. Defaults to `badges`. |
 | `tiers` | The levels of the badge: a list of numbers, `Tier` objects, or both. Defaults to one tier at 1. |
-| `secret` | `True` hides the name and description from anyone who has not earned the badge. |
+| `secret` | `True` hides the name and description from anyone who has not earned the badge. Activity entries written before a badge was made secret still name it. |
 | `revocable` | `True` lets a check take back a tier the person no longer reaches. Defaults to `False`, so a person keeps what they earned. |
 | `watches` | The models whose saves and deletes re-check the badge, each with the path to the person it is about. See [Check a person when something changes](#check-a-person-when-something-changes). |
 | `per_object` | `True` makes the badge earned once for each object, such as each popular post. See [Earn a badge once for each object](#earn-a-badge-once-for-each-object). |
@@ -238,7 +238,7 @@ The app registers `Badge`, `Award` and `Progress` with `django.contrib.admin`, s
 
 1. Open **Badges** and choose **Add badge**.
 2. Fill in the name, which fills the slug, then the description and the icon (the name of an icon registered with `EASY_ICONS`). A name the site has not registered is refused with an error on the icon, and a blank icon draws the default.
-3. Set **Secret** to hide the name and description from anyone who has not earned it, and leave **Enabled** on.
+3. Set **Secret** to hide the name and description from anyone who has not earned it, and leave **Enabled** on. Making a badge secret hides it from then on, but earlier entries in the feed that name it stay as they are.
 4. Save. The badge has one tier, and staff award it by hand.
 
 A badge made here is awarded by hand only. It can be edited and deleted, and deleting it deletes its awards. **People who earned it** is kept by the app and is read-only.
@@ -292,7 +292,7 @@ When the notifications extra or the activity extra is installed beside the badge
 
 ### Notify a person of a badge they earned
 
-With [the notifications extra](notifications.md) installed, a person who earns a tier gets one notification of the type "Badge earned" (key `badge_earned`). Its subject names the badge, and the tier too when the badge has more than one tier, its text is the badge's description, and it links to the person's Badges page (the route `mvp_community_badges:mine`, or no link when your project does not include the badges URLs). A badge earned by hand or found by a check is notified the same way, once for each tier.
+With [the notifications extra](notifications.md) installed, a person who earns a tier gets one notification of the type "Badge earned" (key `badge_earned`). Its subject names the badge, and the tier too when the badge has more than one tier, its text is the badge's description, and it links to the person's Badges page (the route `mvp_community_badges:mine`, or no link when your project does not include the badges URLs). A badge earned by hand or found by a check is notified the same way, once for each tier. The subject is written when the badge is earned, in the language of the request that earned it, and is stored as that text, so it does not follow the language of the person who reads it later.
 
 To turn it off, a person clears the "Badge earned" row on the notification preferences page, per channel. The type is listed there like any other you register. In code, use django-generic-notifications' own calls:
 
@@ -382,6 +382,7 @@ Badges draw icons by name, so register each one in your `EASY_ICONS` setting. A 
 | `badges.hidden` | A badge the person keeps off their profile. |
 | `badges.show` | Showing a hidden badge on the profile again. |
 | `badges.earned` | A badge the person has earned. |
+| `people` | How many people hold a badge, on the page of every badge. django-mvp's own icon pack has it, so you register it only to change how it looks. |
 
 ```python
 EASY_ICONS = {
@@ -395,6 +396,8 @@ EASY_ICONS = {
             "badges.hidden": "bi bi-eye-slash",
             "badges.show": "bi bi-eye",
             "badges.earned": "bi bi-check2-circle",
+            # "people" comes from django-mvp's icon pack. Register it to replace it.
+            "people": "bi bi-people",
         },
     },
 }
