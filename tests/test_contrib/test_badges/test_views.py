@@ -12,7 +12,7 @@ from django.contrib.messages import get_messages
 from django.db import connection
 from django.shortcuts import resolve_url
 from django.test.utils import CaptureQueriesContext
-from django.urls import NoReverseMatch, reverse
+from django.urls import NoReverseMatch, Resolver404, resolve, reverse
 from django.utils import timezone
 
 from demo.models import Post
@@ -232,6 +232,25 @@ class TestAccountBadgesView:
         hold(27, "many")
         assert queries() == few
 
+    def test_the_page_runs_the_same_queries_for_badges_awarded_by_hand_by_different_staff(
+        self, client, signed_in, define_badge
+    ) -> None:
+        def hold(count, prefix):
+            for index in range(count):
+                row = define_badge(f"{prefix}-{index}")
+                Award.objects.grant(signed_in, row, by=UserFactory())
+
+        def queries():
+            with CaptureQueriesContext(connection) as ran:
+                assert client.get(PAGE_URL).status_code == 200
+            return len(ran)
+
+        hold(3, "few")
+        queries()
+        few = queries()
+        hold(27, "many")
+        assert queries() == few
+
 
 @pytest.fixture
 def override(settings):
@@ -423,6 +442,53 @@ class TestAwardChoiceView:
         ] * 3
         assert flags(signed_in, gone) == [(False, False)]
         assert flags(someone, unheld) == [(False, False)]
+
+    def test_a_person_at_the_limit_can_still_stop_featuring_a_badge(
+        self, client, signed_in, define_badge, settings
+    ) -> None:
+        settings.MVP_COMMUNITY_BADGES = {"featured_limit": 2}
+        first = define_badge("first")
+        second = define_badge("second")
+        award(signed_in, first, featured=True)
+        award(signed_in, second, featured=True)
+
+        response = client.post(choice_url("first", "feature"), {"on": "0"})
+
+        assert flags(signed_in, first) == [(False, False)]
+        assert flags(signed_in, second) == [(True, False)]
+        assert levels(response) == [messages.SUCCESS]
+
+    def test_a_badge_that_cannot_be_changed_gets_the_same_message_each_time(
+        self, client, signed_in, define_badge
+    ) -> None:
+        unheld = define_badge("unheld")
+        gone = define_badge("gone")
+        award(signed_in, gone)
+        gone.enabled = False
+        gone.save()
+        Award.objects.grant(UserFactory(), unheld)
+
+        answered = []
+        for slug in ("unheld", "gone", "no-such-badge"):
+            client.post(choice_url(slug, "feature"), {"on": "1"})
+            answered.append(list(client.get(PAGE_URL).context["messages"]))
+
+        assert answered[0]
+        assert answered[0] == answered[1] == answered[2]
+
+    @pytest.mark.parametrize(
+        "path",
+        [
+            "account/badges/solo/feature/extra/",
+            "account/badges/solo/xfeature/",
+            "xaccount/badges/solo/feature/",
+        ],
+    )
+    def test_the_choice_route_matches_nothing_longer_or_prefixed(self, path) -> None:
+        with pytest.raises(Resolver404):
+            resolve(f"/{path}")
+
+        assert resolve("/account/badges/solo/feature/").url_name == "choice"
 
     def test_a_get_changes_nothing(self, client, signed_in, define_badge) -> None:
         solo = define_badge("solo")
