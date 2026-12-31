@@ -100,13 +100,16 @@ class PersonBadges:
     anonymous visitor.
     """
 
-    def __init__(self, user):
+    def __init__(self, user, viewer=None):
         """Gather for one person.
 
         Args:
             user: The person, signed in or not.
+            viewer: Whoever is looking at the person's badges, for the readings
+                that depend on who looks. None reads as a signed-out visitor.
         """
         self.user = user
+        self.viewer = viewer
 
     @property
     def has_key(self) -> bool:
@@ -172,6 +175,16 @@ class PersonBadges:
             for entry in shown
             if entry.badge.pk not in secret or entry.badge.pk in held
         ]
+
+    @property
+    def featured_to_viewer(self) -> list[EarnedBadge]:
+        """Return the featured badges the viewer may see, for a template."""
+        return self.featured(self.viewer)
+
+    @property
+    def viewer_is_the_person(self) -> bool:
+        """Whether the viewer is the person gathered for, for a template."""
+        return self.is_the_person(self.viewer)
 
     def is_the_person(self, viewer) -> bool:
         """Whether the viewer is the person gathered for.
