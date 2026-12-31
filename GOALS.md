@@ -25,5 +25,6 @@ Importance is a tag on each goal, not a ranking:
 | G7 | A project can show feeds of activity and let people follow other people and objects | Expected | | |
 | G8 | A shared link to a page shows a generated preview image of it | Aspirational | | |
 | G9 | People can comment on any page or object | Aspirational | | |
+| G10 | A project can award people badges for what they do, with tiers and progress toward the next one | Aspirational | | |
 
 _Written 2026-11-04. Revise as the goals change._

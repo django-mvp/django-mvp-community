@@ -162,10 +162,13 @@ project overrides templates by name.
 
 This package presents the work of established packages and adds none of its
 own, except acting on a notification where it was delivered, such as marking it
-read from its push. It has no models and no migrations. It does not decide who
-is notified, when, or how: the packages each extra is built on do. When a
-feature needs behaviour that no package provides, the first answer is a
-different package, and writing it here is the last.
+read from its push, and a feature that no maintained package provides. A
+feature may own models and migrations when no maintained package provides it,
+and only then; the models it owns follow Article IX. Everything else has no
+models and no migrations. It does not decide who is notified, when, or how: the
+packages each extra is built on do. When a feature needs behaviour that no
+package provides, the first answer is a different package, and writing it here
+is the last.
 
 Deliberately somebody else's:
 
@@ -185,8 +188,12 @@ a host project imports it when it uses the extra. A test installs the package
 without any extra and imports everything outside the integration modules.
 
 Everything stays in the one app, `mvp_community`, until a need forces a second
-one. Wanting a feature to be separate is not that need: the extra already
-separates it.
+one. A feature that owns models is that need. It ships as its own Django app
+under `mvp_community.contrib` (the first is `mvp_community.contrib.badges`),
+which a host project adds to `INSTALLED_APPS` separately, so a project that does
+not use the feature gets no tables and no migrations. That app still has its
+install extra, even when the extra adds no packages. Wanting a feature without
+models to be separate is not that need: the extra already separates it.
 
 ### Article XIV — Templates before code
 

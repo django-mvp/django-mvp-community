@@ -9,7 +9,10 @@ django-activity-stream, and share cards on Playwright. This package supplies the
 templates, components, menu entries, Account Center pages and settings around
 them, plus the few helpers that connect one package to another.
 
-No models, no logic of its own, no migrations. Code that imports an extra's
+The features built on those packages add no models, no logic of their own and no
+migrations. A feature that no maintained package provides may own models and
+migrations, and is then its own Django app under `mvp_community.contrib` (see
+Articles XII and XIII of `CONSTITUTION.md`). Code that imports an extra's
 packages lives in that extra's integration module,
 `mvp_community.integrations.<extra>`, and nowhere else, so the base install
 imports nothing it may not have. `tests/test_smoke.py` imports every other

@@ -115,6 +115,24 @@ _Avoid_: email template (django-mvp uses that for the layout files), snippet.
 The preview image shown when a link to a page is shared.
 _Avoid_: thumbnail, OG image, social image.
 
+**Badge**:
+Something a person can earn by what they do in the host project, such as "Author"
+for writing posts. A badge has one or more tiers.
+_Avoid_: achievement, trophy, medal.
+
+**Award**:
+One person earning one tier of a badge, on a date.
+_Avoid_: grant (the permissions word), unlock.
+
+**Tier**:
+One level of a badge, reached at a threshold, such as 1, 10 and 100 posts.
+_Avoid_: level (a level is a score that gates features, which this package does
+not have), rank, stage.
+
+**Progress**:
+How far a person is toward a badge's next tier.
+_Avoid_: score, points, completion.
+
 ## Terms deliberately not used
 
 **Engine**: implies this package decides who is notified, when, or how. It

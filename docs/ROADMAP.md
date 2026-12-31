@@ -135,3 +135,26 @@ background and kept until the page changes.
 
 People comment on any page or object, with replies, reporting and reactions. Waits until the
 package it would build on has a stable release line.
+
+### R10 — Badges
+
+*feature · advances G10*
+
+People earn badges for what they do in a project. A badge has tiers, such as 1, 10 and 100
+posts, and each person sees how far they are toward the next tier. No maintained Django package
+provides this, so it is an app of its own, `mvp_community.contrib.badges`, with its own models
+and migrations. A project that does not add it to `INSTALLED_APPS` gets no tables.
+
+**Deliverables:**
+- A project defines badges in code, in an app's `badges.py`, or staff define them in the admin
+  and award them by hand.
+- Each badge has one measure, checked against the thresholds of its tiers.
+- Checks run when the project asks for one, when a watched model is saved or deleted, and from a
+  scheduled command that fills in awards missed in the past, takes away awards that no longer
+  apply when a badge says it may, and repairs the stored counts.
+- A person's own badges page in the Account Center.
+- A page listing every badge.
+- When the notifications and activity extras are installed, earning a badge sends a notification
+  and adds an activity entry.
+
+Serves G10. Out of scope: points, levels, leaderboards, streaks and Open Badges export.
