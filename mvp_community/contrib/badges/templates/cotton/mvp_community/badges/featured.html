@@ -1,0 +1,24 @@
+{# @description A person's featured badges in a card, for the project's own profile page. Draws nothing when the viewer may see none, except on the person's own profile, where it links to the Badges page to choose some. A secret badge shows only to the person and to people who hold it. #}
+{# @prop user:text | description:"The person whose profile it is." #}
+{% load i18n mvp_community_badges %}
+<c-vars user />
+{% person_badges user as theirs %}
+{% url "mvp_community_badges:mine" as mine_url %}
+{% with shown=theirs.featured_to_viewer own=theirs.viewer_is_the_person %}
+  {% if shown or own and mine_url and theirs.earned %}
+    <c-card only>
+      <c-card.header title="{% trans "Badges" %}" icon="badges">
+        {% if shown and own and mine_url %}
+          <c-slot name="end"><c-button href="{{ mine_url }}" ghost size="sm" text="{% trans "Change" %}" only /></c-slot>
+        {% endif %}
+      </c-card.header>
+      <c-card.body>
+        {% if shown %}
+          <c-mvp_community.badges.list :entries="shown" only />
+        {% else %}
+          <c-link href="{{ mine_url }}" hover variant="primary" only>{% trans "Choose badges to feature on your profile" %}</c-link>
+        {% endif %}
+      </c-card.body>
+    </c-card>
+  {% endif %}
+{% endwith %}

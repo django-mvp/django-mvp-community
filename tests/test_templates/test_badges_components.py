@@ -5,10 +5,15 @@ from html.parser import HTMLParser
 from pathlib import Path
 
 import pytest
+from django.contrib.auth.models import AnonymousUser
+from django.test import RequestFactory
+from django.urls import reverse
 
+import mvp_community.contrib.badges as badges_app
 from mvp_community.contrib.badges.definitions import Tier
 from mvp_community.contrib.badges.models import Award
 from mvp_community.contrib.badges.people import PersonBadges
+from tests.factories import PostFactory, UserFactory
 
 OVERRIDES = Path(__file__).resolve().parent.parent / "templates" / "overrides"
 PREFIX = "c-mvp_community.badges"
@@ -413,3 +418,225 @@ class TestCardOverride:
         page = Page(render(f'<{PREFIX}.card :badge="badge" />', badge=ladder))
 
         assert page.find("div", **{"data-override": "badges_card"})
+
+
+FEATURED = f'<{PREFIX}.featured :user="person" />'
+CHOOSE_URL = "/account/badges/"
+
+
+def request_for(user):
+    request = RequestFactory().get("/")
+    request.user = user
+    return request
+
+
+def feature(person, badge, tier=1, obj=None, **fields):
+    """Give the person a tier of a badge and feature it, with any other choice."""
+    given = Award.objects.grant(person, badge, tier=tier, obj=obj)
+    Award.objects.filter(pk=given.pk).update(featured=True, **fields)
+    return given
+
+
+def links_to_choose(page):
+    return [tag for tag in page.find("a") if tag.attrs.get("href") == CHOOSE_URL]
+
+
+@pytest.fixture
+def draw_for(render, person):
+    """Draw the component for the person as a given viewer sees it."""
+
+    def draw(viewer, **context):
+        return render(FEATURED, person=person, request=request_for(viewer), **context)
+
+    return draw
+
+
+class TestFeatured:
+    @pytest.fixture
+    def featuring(self, define_badge, person):
+        """Two shown badges, a hidden one and a turned-off one, all featured."""
+        ladder = define_badge("ladder", name="Commenter", tiers=LADDER)
+        popular = define_badge("popular", name="Crowd Pleaser", per_object=True)
+        quiet = define_badge("quiet", name="Quiet One")
+        off = define_badge("off", name="Switched Off")
+        feature(person, ladder, tier=2)
+        feature(person, popular, obj=PostFactory())
+        feature(person, popular, obj=PostFactory())
+        feature(person, popular, obj=PostFactory())
+        feature(person, quiet, hidden=True)
+        feature(person, off)
+        off.enabled = False
+        off.save()
+
+    def test_it_draws_exactly_the_featured_badges_with_tier_and_times(
+        self, draw_for, featuring
+    ) -> None:
+        page = Page(draw_for(UserFactory()))
+
+        names = [tag.text.strip() for tag in page.having_class("font-medium")]
+        assert sorted(names) == ["Commenter", "Crowd Pleaser"]
+        silver = [tag.text.strip() for tag in page.having_class("badge")]
+        assert "Silver" in silver
+        assert any("3" in text for text in silver)
+
+    def test_a_hidden_badge_and_a_turned_off_badge_are_left_out(
+        self, draw_for, featuring
+    ) -> None:
+        markup = draw_for(UserFactory())
+
+        assert "Quiet One" not in markup
+        assert "Switched Off" not in markup
+
+    @pytest.mark.parametrize("signed_in", [True, False])
+    def test_it_draws_nothing_for_a_person_who_features_none(
+        self, draw_for, define_badge, person, signed_in
+    ) -> None:
+        Award.objects.grant(person, define_badge("earned"))
+        viewer = UserFactory() if signed_in else AnonymousUser()
+
+        assert draw_for(viewer).strip() == ""
+
+    def test_on_their_own_profile_it_links_to_the_badges_page_to_choose(
+        self, draw_for, define_badge, person
+    ) -> None:
+        Award.objects.grant(person, define_badge("earned"))
+
+        page = Page(draw_for(person))
+
+        assert len(links_to_choose(page)) == 1
+
+    def test_on_their_own_profile_with_nothing_earned_it_draws_nothing(
+        self, draw_for, person
+    ) -> None:
+        assert draw_for(person).strip() == ""
+
+    def test_on_their_own_profile_with_badges_featured_it_links_to_change_them(
+        self, draw_for, featuring, person
+    ) -> None:
+        page = Page(draw_for(person))
+
+        assert len(links_to_choose(page)) == 1
+        assert page.having_class("font-medium")
+
+    def test_another_viewer_is_not_offered_the_link(self, draw_for, featuring) -> None:
+        assert links_to_choose(Page(draw_for(UserFactory()))) == []
+
+    @pytest.mark.parametrize("featured", [True, False])
+    def test_without_the_apps_urls_there_is_no_link_and_no_error(
+        self, draw_for, define_badge, person, settings, featured
+    ) -> None:
+        badge = define_badge("earned", name="Earned One")
+        if featured:
+            feature(person, badge)
+        else:
+            Award.objects.grant(person, badge)
+        settings.ROOT_URLCONF = "tests.urls_without_badges"
+
+        markup = draw_for(person)
+
+        assert CHOOSE_URL not in markup
+        assert ("Earned One" in markup) is featured
+
+    def test_it_escapes_the_name(self, draw_for, define_badge, person) -> None:
+        feature(person, define_badge("sneaky", name="<b>Bold</b>"))
+
+        markup = draw_for(UserFactory())
+
+        assert "<b>Bold</b>" not in markup
+
+
+class TestFeaturedSecret:
+    SECRET = {
+        "name": "Night Owl",
+        "description": "Posted after midnight.",
+        "icon": "badges.night",
+    }
+
+    @pytest.fixture
+    def secret(self, define_badge, person):
+        badge = define_badge("night-owl", secret=True, **self.SECRET)
+        feature(person, badge)
+        return badge
+
+    def test_another_person_and_a_signed_out_visitor_see_none_of_it(
+        self, draw_for, secret
+    ) -> None:
+        for viewer in (UserFactory(), AnonymousUser()):
+            markup = draw_for(viewer)
+
+            for word in ("Night Owl", "Posted after midnight.", "night-owl", "night"):
+                assert word not in markup
+
+    def test_the_person_and_someone_who_holds_it_see_it_in_full(
+        self, draw_for, secret, person
+    ) -> None:
+        holder = UserFactory()
+        Award.objects.grant(holder, secret)
+
+        for viewer in (person, holder):
+            markup = draw_for(viewer)
+
+            assert "Night Owl" in markup
+            assert "bi-moon-stars-fill" in markup
+
+
+class TestFeaturedOnThePersonPage:
+    def test_the_demos_person_page_draws_the_component(
+        self, client, define_badge, person
+    ) -> None:
+        feature(person, define_badge("shown", name="Shown Badge"))
+
+        page = client.get(reverse("person", args=[person.pk])).content.decode()
+
+        assert "Shown Badge" in page
+
+    def test_a_group_page_does_not(self, client, define_badge, person) -> None:
+        feature(person, define_badge("shown", name="Shown Badge"))
+        from django.contrib.auth.models import Group
+
+        group = Group.objects.create(name="Readers")
+
+        page = client.get(reverse("group", args=[group.pk])).content.decode()
+
+        assert "Shown Badge" not in page
+
+
+class TestFeaturedOverride:
+    def test_a_project_template_replaces_the_featured_component(
+        self, render, override, person
+    ) -> None:
+        override("badges_featured")
+
+        page = Page(render(FEATURED, person=person, request=request_for(person)))
+
+        assert page.find("div", **{"data-override": "badges_featured"})
+
+
+class TestEveryComponent:
+    # The ten the specification promises a project can replace, written out here
+    # and never read from the directory they are checked against.
+    PROMISED = [
+        "medal",
+        "tier",
+        "badge",
+        "list",
+        "progress",
+        "account_card",
+        "award_row",
+        "progress_row",
+        "card",
+        "featured",
+    ]
+
+    def test_the_app_ships_each_component_as_one_template(self) -> None:
+        shipped = (
+            Path(badges_app.__file__).parent
+            / "templates"
+            / "cotton"
+            / "mvp_community"
+            / "badges"
+        )
+
+        missing = [n for n in self.PROMISED if not (shipped / f"{n}.html").is_file()]
+
+        assert missing == []
