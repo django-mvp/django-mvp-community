@@ -1,0 +1,11 @@
+{# @description Badges a person holds, as a list that wraps onto as many lines as it needs. Draws nothing when there are none. #}
+{# @prop entries:text | description:"The badges, as a person's badges give them: earned or featured." #}
+{% load i18n %}
+<c-vars entries />
+{% if entries %}
+  <ul class="flex flex-wrap gap-x-4 gap-y-2" aria-label="{% trans "Badges" %}">
+    {% for entry in entries %}
+      <li class="min-w-0"><c-mvp_community.badges.badge :badge="entry.badge" :tier="entry.tier" :times="entry.times" only /></li>
+    {% endfor %}
+  </ul>
+{% endif %}

@@ -1,0 +1,12 @@
+{# @description One badge a person holds, on one line: its medal, its name, and its tier when it has more than one. A badge earned once per object shows how many times. #}
+{# @prop badge:text | description:"The badge." #}
+{# @prop tier:text | description:"The tier held, as a badge's tiers give it." #}
+{# @prop times:number | description:"How many times it was earned, for a badge earned once per object." #}
+{% load i18n %}
+<c-vars badge tier times />
+<span class="inline-flex items-center gap-2 min-w-0">
+  <c-mvp_community.badges.medal :icon="badge.display_icon" :variant="tier.variant" earned size="sm" only />
+  <span class="font-medium break-words">{{ badge.display_name }}</span>
+  {% if tier.shown %}<c-mvp_community.badges.tier :tier="tier" only />{% endif %}
+  {% if times and times > 1 %}<c-badge size="sm" ghost class="tabular-nums" only>{% blocktrans with count=times %}× {{ count }}{% endblocktrans %}</c-badge>{% endif %}
+</span>

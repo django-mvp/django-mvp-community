@@ -1,0 +1,12 @@
+{# @description A tier as a small label: its name in its colour, so a tier is never told apart by colour alone. #}
+{# @prop tier:text | description:"The tier, as a badge's tiers give it." #}
+{# @prop threshold:boolean | description:"Add the number the tier takes, such as Silver 10." #}
+{# @prop outline:boolean | description:"A tier not reached: drawn as an outline." #}
+<c-vars tier threshold outline />
+{% if tier %}
+  {% if outline %}
+    <c-badge variant="{{ tier.variant }}" size="sm" outline class="whitespace-nowrap" only>{{ tier.name }}{% if threshold %} · {{ tier.threshold }}{% endif %}</c-badge>
+  {% else %}
+    <c-badge variant="{{ tier.variant }}" size="sm" class="whitespace-nowrap" only>{{ tier.name }}{% if threshold %} · {{ tier.threshold }}{% endif %}</c-badge>
+  {% endif %}
+{% endif %}

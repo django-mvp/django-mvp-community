@@ -1,0 +1,18 @@
+{# @description How far a person is towards a tier: the tier's name, a bar, and the numbers as text, such as 23 of 50. #}
+{# @prop value:number | description:"Where the person is, such as 23." #}
+{# @prop tier:text | description:"The tier being worked towards, as a badge's tiers give it." #}
+{% load i18n %}
+<c-vars value="0" tier />
+{% if tier %}
+  {% if value > tier.threshold %}{% firstof tier.threshold as shown %}{% else %}{% firstof value "0" as shown %}{% endif %}
+  {% if tier.only %}
+    {% blocktrans asvar label with value=value threshold=tier.threshold %}{{ value }} of {{ threshold }}{% endblocktrans %}
+  {% else %}
+    {% blocktrans asvar label with value=value threshold=tier.threshold tier=tier.name %}{{ value }} of {{ threshold }} for {{ tier }}{% endblocktrans %}
+  {% endif %}
+  <div class="flex items-center gap-3">
+    {% if not tier.only %}<c-mvp_community.badges.tier :tier="tier" outline only />{% endif %}
+    <c-progress value="{{ shown }}" max="{{ tier.threshold }}" variant="{{ tier.variant }}" label="{{ label }}" class="flex-1" only />
+    <span class="text-sm tabular-nums whitespace-nowrap" aria-hidden="true">{% blocktrans with value=value threshold=tier.threshold %}{{ value }} of {{ threshold }}{% endblocktrans %}</span>
+  </div>
+{% endif %}
