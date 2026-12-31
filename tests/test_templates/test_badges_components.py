@@ -289,3 +289,127 @@ class TestOverrides:
 
         assert page.having_class("font-medium")
         assert page.find("div", **{"data-override": "badges_medal"})
+
+
+class TestCard:
+    @pytest.fixture
+    def secret(self, define_badge):
+        return define_badge(
+            "night-owl",
+            name="Night Owl",
+            description="Posted after midnight.",
+            icon="badges.night",
+            secret=True,
+            tiers=LADDER,
+        )
+
+    def draw(self, render, badge, held=None, count=4):
+        badge.award_count = count
+        return render(
+            f'<{PREFIX}.card :badge="badge" :held="held" />', badge=badge, held=held
+        )
+
+    def test_it_shows_the_name_the_description_and_how_many_hold_it(
+        self, render, define_badge
+    ) -> None:
+        badge = define_badge("solo", name="Solo", description="Do it once.")
+
+        markup = self.draw(render, badge, count=7)
+
+        assert "Solo" in markup
+        assert "Do it once." in markup
+        assert "7" in Page(markup).find("span", **{"data-count": "7"})[0].text
+
+    def test_it_lists_the_tiers_with_thresholds_only_for_a_badge_with_several(
+        self, render, define_badge, ladder
+    ) -> None:
+        several = Page(self.draw(render, ladder))
+        one = Page(self.draw(render, define_badge("solo")))
+
+        assert [
+            t.attrs["data-tier"] for t in several.find("li") if "data-tier" in t.attrs
+        ] == ["1", "2", "3"]
+        assert "Silver" in several.find("li", **{"data-tier": "2"})[0].text
+        assert "5" in several.find("li", **{"data-tier": "2"})[0].text
+        assert not [t for t in one.find("li") if "data-tier" in t.attrs]
+
+    def test_it_tells_reached_tiers_from_the_rest_by_data_and_by_text(
+        self, render, ladder
+    ) -> None:
+        page = Page(self.draw(render, ladder, held=ladder.tier(2)))
+
+        card = page.find("div", **{"data-held": "2"})
+        reached = {
+            tag.attrs["data-tier"]: tag.attrs["data-reached"]
+            for tag in page.find("li")
+            if "data-tier" in tag.attrs
+        }
+        assert card
+        assert reached == {"1": "true", "2": "true", "3": "false"}
+        assert "Reached" in page.find("li", **{"data-tier": "1"})[0].text
+        assert "Reached" not in page.find("li", **{"data-tier": "3"})[0].text
+
+    def test_a_viewer_without_the_badge_has_no_held_tier_and_nothing_reached(
+        self, render, ladder
+    ) -> None:
+        page = Page(self.draw(render, ladder))
+
+        assert [t.attrs["data-held"] for t in page.tags if "data-held" in t.attrs] == [
+            ""
+        ]
+        assert {
+            tag.attrs["data-reached"]
+            for tag in page.find("li")
+            if "data-tier" in tag.attrs
+        } == {"false"}
+
+    def test_a_secret_badge_the_viewer_lacks_shows_a_lock_and_its_count_only(
+        self, render, secret
+    ) -> None:
+        markup = self.draw(render, secret, count=3)
+        page = Page(markup)
+
+        for hidden in (
+            "Night Owl",
+            "Posted after midnight",
+            "night-owl",
+            "badges.night",
+            "bi-moon",
+            "Bronze",
+            "Silver",
+            "Gold",
+        ):
+            assert hidden not in markup
+        assert "Secret badge" in markup
+        assert page.find("div", **{"data-locked": "true"})
+        assert not [t for t in page.tags if "id" in t.attrs]
+        assert "3" in page.find("span", **{"data-count": "3"})[0].text
+
+    def test_a_secret_badge_the_viewer_holds_is_shown_in_full(
+        self, render, secret
+    ) -> None:
+        markup = self.draw(render, secret, held=secret.tier(1))
+
+        assert "Night Owl" in markup
+        assert "Posted after midnight." in markup
+        assert 'id="badge-night-owl"' in markup
+        assert "Secret badge" not in markup
+
+    def test_it_escapes_the_name(self, render, define_badge) -> None:
+        badge = define_badge("tricky", name="<script>x</script>")
+
+        markup = self.draw(render, badge)
+
+        assert "<script>x</script>" not in markup
+        assert "&lt;script&gt;" in markup
+
+
+class TestCardOverride:
+    def test_a_project_template_replaces_the_card(
+        self, render, override, ladder
+    ) -> None:
+        override("badges_card")
+
+        page = Page(render(f'<{PREFIX}.card :badge="badge" />', badge=ladder))
+
+        assert page.find("div", **{"data-override": "badges_card"})
