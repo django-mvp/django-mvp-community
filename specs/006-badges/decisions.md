@@ -207,3 +207,29 @@ row does not. A page reads a missing row as 0.
 **Revisit if**: `revoke()` is given a way to take back awards without loading them.
 
 **ADR:** none — a return value.
+
+## D12 — Watching reads the registry on each save, and checks only people who still exist
+
+**Decision**: the save and delete receivers ask the registry which definitions watch the model each time
+they run, rather than keeping a table built at start-up. The check that runs after the commit skips a
+person deleted since (one query), and a save loaded from a fixture checks nobody.
+
+**Why**: a registry swapped in by a test then watches what it defines with no reconnecting, and a
+model no badge watches costs one pass over the definitions and nothing else. A person deleted together
+with their comments would otherwise be measured and given a progress row after they were gone.
+
+**Revisit if**: a project defines enough badges for the pass over them on every save to show in a profile.
+
+**ADR:** none — an implementation detail.
+
+## D13 — The demo's popular-post badge is both once-per-object and revocable
+
+**Decision**: the demo's "Popular post" badge is earned once for each post with at least 3 comments and
+is taken back when a post drops below that. The demo's sweep and watching tests do not use it: the
+package's own tests define the badges they need.
+
+**Why**: one badge shows both a per-object award and a revoked one, which the pages must draw.
+
+**Revisit if**: a page needs a revocable tiered badge to look at as well.
+
+**ADR:** none — demo content.
