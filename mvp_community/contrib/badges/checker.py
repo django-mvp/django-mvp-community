@@ -229,12 +229,7 @@ class BadgeChecker:
                 award = Award.objects.grant(user, row, obj=obj, backfill=backfill)
                 if award is not None:
                     result.awarded.append(award)
-        if definition.revocable and any(
-            a.object_id is not None
-            and not a.by_hand
-            and (a.content_type_id, a.object_id) not in returned
-            for a in held
-        ):
+        if definition.revocable:
             ids_by_type = defaultdict(list)
             for content_type_id, object_id in returned:
                 ids_by_type[content_type_id].append(object_id)

@@ -22,7 +22,6 @@ class BadgesConfig(AppConfig):
     def ready(self):
         """Register each app's badges, watch the models they name, and store rows."""
         autodiscover_modules("badges")
-        from . import menus  # noqa: F401
 
         if global_apps.is_installed("generic_notifications"):
             from mvp_community.integrations.notifications import (
