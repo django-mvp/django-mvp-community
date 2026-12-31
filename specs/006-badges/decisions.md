@@ -286,3 +286,19 @@ person, whose type has no manager, so the check raised after the commit. The Pos
 **Revisit if**: a project's badges watch a model whose path does not end at the user model.
 
 **ADR:** none — a defect fix.
+
+## D18 — The person gathered carries the viewer, so a template can ask for what the viewer may see
+
+**Decision**: `PersonBadges` takes an optional `viewer` and offers `featured_to_viewer` and
+`viewer_is_the_person`, which call `featured(viewer)` and `is_the_person(viewer)` with it. The
+`person_badges` tag builds it with `request.user` (a signed-out visitor when there is no request).
+`featured(viewer)` and `is_the_person(viewer)` are unchanged.
+
+**Why**: a template cannot call a method with an argument, so the featured component could not apply
+the secret-badge rule of D6 to a bare `PersonBadges`. Carrying the viewer keeps the rule in one place
+and leaves the component free of viewer logic.
+
+**Revisit if**: a second reading needs the viewer, which would suggest the tag return a view of the
+person rather than the person.
+
+**ADR:** none — a small addition to a class this feature introduced.
