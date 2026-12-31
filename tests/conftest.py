@@ -15,6 +15,7 @@ from generic_notifications import send_notification
 from generic_notifications.models import Notification
 
 from demo.notifications import NewFollower, ReplyReceived
+from mvp_community.contrib.badges.registry import registry as badge_registry_state
 from tests.factories import GroupFactory, UserFactory, UUIDUserFactory
 
 
@@ -141,3 +142,11 @@ def make_follow():
         return actstream_follow(follower, followed, actor_only=False, send_action=False)
 
     return make
+
+
+@pytest.fixture
+def badge_registry(monkeypatch):
+    # The demo defines no badges the tests rely on: each test starts from an
+    # empty registry and defines what it needs, and the real one comes back after.
+    monkeypatch.setattr(badge_registry_state, "definitions", {})
+    return badge_registry_state
