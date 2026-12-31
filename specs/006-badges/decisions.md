@@ -302,3 +302,31 @@ and leaves the component free of viewer logic.
 person rather than the person.
 
 **ADR:** none — a small addition to a class this feature introduced.
+
+## D19 — Progress refuses deletion on its own pages only, so a badge or person with progress can still be deleted
+
+**Decision**: `ProgressAdmin.has_delete_permission` is false for the progress admin's own views and
+true when Django asks it while deleting another model's rows (a badge or a person). Add and change
+are false everywhere.
+
+**Why**: Django asks every registered model a deletion cascades to whether it may be deleted. A
+plain `False` would make the admin refuse to delete any person, or any badge whose code was
+removed, that has a progress row.
+
+**Revisit if**: Django gives the cascade check a way to tell it apart from a direct delete.
+
+**ADR:** none — a detail of the admin this feature introduces.
+
+## D20 — A hand award that loses a race sends staff back to the add form with an error message
+
+**Decision**: when `grant` returns `None` after the form validated, `save_model` stores nothing,
+the addition is not logged, and `response_add` redirects to the add form with an error message.
+The held-tier check in the form's `clean` still gives the field error with the code `already_held`
+in every case but a race.
+
+**Why**: the admin does not let `save_model` return to the form, so a field error at that point
+would mean re-implementing the change view.
+
+**Revisit if**: a project reports meeting the race, which would justify rendering the form again.
+
+**ADR:** none — a small detail of the admin this feature introduces.
