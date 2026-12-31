@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: django-mvp-community\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-08 06:32-0600\n"
+"POT-Creation-Date: 2026-12-31 14:54-0600\n"
 "PO-Revision-Date: 2026-11-05 00:00+0000\n"
 "Last-Translator: Samuel Jennings <samuel.scott.jennings@gmail.com>\n"
 "Language-Team: English\n"
@@ -16,13 +16,446 @@ msgstr ""
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
 #: mvp_community/apps.py:18
+#: mvp_community/integrations/menus.py:19
 msgid "Community"
 msgstr ""
 
-#: mvp_community/integrations/activity/menus.py:11
+#: mvp_community/contrib/badges/admin.py:31
+#: mvp_community/contrib/badges/models.py:45
+msgid "name"
+msgstr ""
+
+#: mvp_community/contrib/badges/admin.py:36
+msgid "tiers"
+msgstr ""
+
+#: mvp_community/contrib/badges/admin.py:48
+msgid "award it"
+msgstr ""
+
+#: mvp_community/contrib/badges/admin.py:59
+msgid "Award this badge to someone"
+msgstr ""
+
+#: mvp_community/contrib/badges/admin.py:112
+msgid "badge and tier"
+msgstr ""
+
+#: mvp_community/contrib/badges/admin.py:113
+msgid "Every badge that is on, with each of its tiers."
+msgstr ""
+
+#: mvp_community/contrib/badges/admin.py:156
+#: mvp_community/contrib/badges/admin.py:248
+msgid "This person already has that badge and tier."
+msgstr ""
+
+#: mvp_community/contrib/badges/admin.py:181
+#: mvp_community/contrib/badges/models.py:249
+msgid "tier"
+msgstr ""
+
+#: mvp_community/contrib/badges/apps.py:19
+#: mvp_community/contrib/badges/menus.py:12
+#: mvp_community/contrib/badges/templates/cotton/mvp_community/badges/account_card.html:4
+#: mvp_community/contrib/badges/templates/cotton/mvp_community/badges/account_card.html:5
+#: mvp_community/contrib/badges/templates/cotton/mvp_community/badges/featured.html:10
+#: mvp_community/contrib/badges/templates/cotton/mvp_community/badges/list.html:6
+#: mvp_community/contrib/badges/views.py:33
+#: mvp_community/contrib/badges/views.py:34
+#: mvp_community/contrib/badges/views.py:101
+#: mvp_community/contrib/badges/views.py:102
+msgid "Badges"
+msgstr ""
+
+#: mvp_community/contrib/badges/definitions.py:153
+#, python-format
+msgid "Tier %(number)s"
+msgstr ""
+
+#: mvp_community/contrib/badges/models.py:24
+msgid "Defined in code"
+msgstr ""
+
+#: mvp_community/contrib/badges/models.py:25
+msgid "Created in the admin"
+msgstr ""
+
+#: mvp_community/contrib/badges/models.py:29
+msgid "slug"
+msgstr ""
+
+#: mvp_community/contrib/badges/models.py:31
+msgid "Ties a badge defined in code to this row. Never changes."
+msgstr ""
+
+#: mvp_community/contrib/badges/models.py:35
+msgid "origin"
+msgstr ""
+
+#: mvp_community/contrib/badges/models.py:40
+msgid "Where the badge is defined. A badge created in the admin is awarded by hand."
+msgstr ""
+
+#: mvp_community/contrib/badges/models.py:49
+msgid "The badge's name. A badge defined in code takes its name from the code."
+msgstr ""
+
+#: mvp_community/contrib/badges/models.py:53
+msgid "description"
+msgstr ""
+
+#: mvp_community/contrib/badges/models.py:56
+msgid "What it takes to earn the badge, in a sentence."
+msgstr ""
+
+#: mvp_community/contrib/badges/models.py:59
+msgid "icon"
+msgstr ""
+
+#: mvp_community/contrib/badges/models.py:62
+msgid "The name of an icon registered with the site's icon settings."
+msgstr ""
+
+#: mvp_community/contrib/badges/models.py:66
+msgid "enabled"
+msgstr ""
+
+#: mvp_community/contrib/badges/models.py:69
+msgid "Off hides the badge everywhere and stops it being awarded."
+msgstr ""
+
+#: mvp_community/contrib/badges/models.py:72
+msgid "secret"
+msgstr ""
+
+#: mvp_community/contrib/badges/models.py:75
+msgid "Hides the name and description from anyone who has not earned it."
+msgstr ""
+
+#: mvp_community/contrib/badges/models.py:79
+msgid "people who earned it"
+msgstr ""
+
+#: mvp_community/contrib/badges/models.py:82
+msgid "How many people hold an award of this badge. Kept by the app."
+msgstr ""
+
+#: mvp_community/contrib/badges/models.py:85
+msgid "created"
+msgstr ""
+
+#: mvp_community/contrib/badges/models.py:87
+msgid "When the badge was first stored."
+msgstr ""
+
+#: mvp_community/contrib/badges/models.py:91
+#: mvp_community/contrib/badges/models.py:245
+#: mvp_community/contrib/badges/models.py:359
+msgid "badge"
+msgstr ""
+
+#: mvp_community/contrib/badges/models.py:92
+msgid "badges"
+msgstr ""
+
+#: mvp_community/contrib/badges/models.py:238
+#: mvp_community/contrib/badges/models.py:352
+msgid "person"
+msgstr ""
+
+#: mvp_community/contrib/badges/models.py:239
+msgid "The person who earned it."
+msgstr ""
+
+#: mvp_community/contrib/badges/models.py:246
+msgid "The badge earned."
+msgstr ""
+
+#: mvp_community/contrib/badges/models.py:251
+msgid "Which of the badge's tiers, counting from 1 for the lowest."
+msgstr ""
+
+#: mvp_community/contrib/badges/models.py:258
+msgid "earned for (type)"
+msgstr ""
+
+#: mvp_community/contrib/badges/models.py:260
+msgid "The kind of thing it was earned for, when the badge is earned once per object."
+msgstr ""
+
+#: mvp_community/contrib/badges/models.py:266
+msgid "earned for (id)"
+msgstr ""
+
+#: mvp_community/contrib/badges/models.py:271
+msgid "The thing it was earned for, when the badge is earned once per object."
+msgstr ""
+
+#: mvp_community/contrib/badges/models.py:277
+msgid "awarded"
+msgstr ""
+
+#: mvp_community/contrib/badges/models.py:280
+msgid "When it was earned."
+msgstr ""
+
+#: mvp_community/contrib/badges/models.py:288
+msgid "awarded by"
+msgstr ""
+
+#: mvp_community/contrib/badges/models.py:289
+msgid "Who awarded it by hand. Empty when it was earned."
+msgstr ""
+
+#: mvp_community/contrib/badges/models.py:292
+msgid "awarded by hand"
+msgstr ""
+
+#: mvp_community/contrib/badges/models.py:295
+msgid "Set when a person awarded it, not a check. A check never takes it back, even after the person who awarded it is deleted."
+msgstr ""
+
+#: mvp_community/contrib/badges/models.py:300
+msgid "featured"
+msgstr ""
+
+#: mvp_community/contrib/badges/models.py:302
+msgid "Shown on the person's profile."
+msgstr ""
+
+#: mvp_community/contrib/badges/models.py:305
+msgid "hidden"
+msgstr ""
+
+#: mvp_community/contrib/badges/models.py:307
+msgid "Kept off the person's profile."
+msgstr ""
+
+#: mvp_community/contrib/badges/models.py:313
+msgid "award"
+msgstr ""
+
+#: mvp_community/contrib/badges/models.py:314
+msgid "awards"
+msgstr ""
+
+#: mvp_community/contrib/badges/models.py:353
+msgid "The person measured."
+msgstr ""
+
+#: mvp_community/contrib/badges/models.py:360
+msgid "The badge measured."
+msgstr ""
+
+#: mvp_community/contrib/badges/models.py:363
+msgid "value"
+msgstr ""
+
+#: mvp_community/contrib/badges/models.py:365
+msgid "The number the badge measured, such as posts written."
+msgstr ""
+
+#: mvp_community/contrib/badges/models.py:368
+msgid "updated"
+msgstr ""
+
+#: mvp_community/contrib/badges/models.py:370
+msgid "When it was last measured."
+msgstr ""
+
+#: mvp_community/contrib/badges/models.py:374
+#: mvp_community/contrib/badges/models.py:375
+msgid "progress"
+msgstr ""
+
+#: mvp_community/contrib/badges/templates/cotton/mvp_community/badges/account_card.html:7
+msgid "See the badges you've earned and how close you are to the next, and choose which show on your profile."
+msgstr ""
+
+#: mvp_community/contrib/badges/templates/cotton/mvp_community/badges/award_row.html:16
+#: mvp_community/contrib/badges/templates/cotton/mvp_community/badges/badge.html:11
+#, python-format
+msgid "× %(count)s"
+msgstr ""
+
+#: mvp_community/contrib/badges/templates/cotton/mvp_community/badges/award_row.html:17
+msgid "Featured"
+msgstr ""
+
+#: mvp_community/contrib/badges/templates/cotton/mvp_community/badges/award_row.html:18
+msgid "Hidden"
+msgstr ""
+
+#: mvp_community/contrib/badges/templates/cotton/mvp_community/badges/award_row.html:19
+msgid "Secret"
+msgstr ""
+
+#: mvp_community/contrib/badges/templates/cotton/mvp_community/badges/award_row.html:24
+#, python-format
+msgid "Awarded by %(by)s on %(date)s"
+msgstr ""
+
+#: mvp_community/contrib/badges/templates/cotton/mvp_community/badges/award_row.html:26
+#, python-format
+msgid "Last earned %(date)s"
+msgstr ""
+
+#: mvp_community/contrib/badges/templates/cotton/mvp_community/badges/award_row.html:28
+#, python-format
+msgid "Earned %(date)s"
+msgstr ""
+
+#: mvp_community/contrib/badges/templates/cotton/mvp_community/badges/award_row.html:33
+msgid "For"
+msgstr ""
+
+#: mvp_community/contrib/badges/templates/cotton/mvp_community/badges/award_row.html:46
+msgid "Stop featuring"
+msgstr ""
+
+#: mvp_community/contrib/badges/templates/cotton/mvp_community/badges/award_row.html:48
+msgid "Feature on your profile"
+msgstr ""
+
+#: mvp_community/contrib/badges/templates/cotton/mvp_community/badges/award_row.html:50
+#, python-format
+msgid "Feature on your profile (%(limit)s already featured)"
+msgstr ""
+
+#: mvp_community/contrib/badges/templates/cotton/mvp_community/badges/award_row.html:54
+msgid "Show on your profile"
+msgstr ""
+
+#: mvp_community/contrib/badges/templates/cotton/mvp_community/badges/award_row.html:56
+msgid "Hide from your profile"
+msgstr ""
+
+#: mvp_community/contrib/badges/templates/cotton/mvp_community/badges/card.html:8
+#, python-format
+msgid "Earned by %(count)s person"
+msgid_plural "Earned by %(count)s people"
+msgstr[0] ""
+msgstr[1] ""
+
+#: mvp_community/contrib/badges/templates/cotton/mvp_community/badges/card.html:10
+msgid "Not earned yet"
+msgstr ""
+
+#: mvp_community/contrib/badges/templates/cotton/mvp_community/badges/card.html:17
+msgid "Secret badge"
+msgstr ""
+
+#: mvp_community/contrib/badges/templates/cotton/mvp_community/badges/card.html:33
+msgid "Tiers"
+msgstr ""
+
+#: mvp_community/contrib/badges/templates/cotton/mvp_community/badges/card.html:36
+msgid "Reached"
+msgstr ""
+
+#: mvp_community/contrib/badges/templates/cotton/mvp_community/badges/card.html:48
+#, python-format
+msgid "You have %(tier)s"
+msgstr ""
+
+#: mvp_community/contrib/badges/templates/cotton/mvp_community/badges/card.html:48
+msgid "You have it"
+msgstr ""
+
+#: mvp_community/contrib/badges/templates/cotton/mvp_community/badges/featured.html:12
+msgid "Change"
+msgstr ""
+
+#: mvp_community/contrib/badges/templates/cotton/mvp_community/badges/featured.html:19
+msgid "Choose badges to feature on your profile"
+msgstr ""
+
+#: mvp_community/contrib/badges/templates/cotton/mvp_community/badges/progress.html:9
+#: mvp_community/contrib/badges/templates/cotton/mvp_community/badges/progress.html:16
+#, python-format
+msgid "%(value)s of %(threshold)s"
+msgstr ""
+
+#: mvp_community/contrib/badges/templates/cotton/mvp_community/badges/progress.html:11
+#, python-format
+msgid "%(value)s of %(threshold)s for %(tier)s"
+msgstr ""
+
+#: mvp_community/contrib/badges/templates/mvp_community/badges/account.html:10
+msgid "Every badge"
+msgstr ""
+
+#: mvp_community/contrib/badges/templates/mvp_community/badges/account.html:14
+msgid "Earned"
+msgstr ""
+
+#: mvp_community/contrib/badges/templates/mvp_community/badges/account.html:16
+#, python-format
+msgid "%(count)s of %(limit)s featured"
+msgstr ""
+
+#: mvp_community/contrib/badges/templates/mvp_community/badges/account.html:30
+msgid "In progress"
+msgstr ""
+
+#: mvp_community/contrib/badges/templates/mvp_community/badges/account.html:43
+#: mvp_community/contrib/badges/templates/mvp_community/badges/list.html:19
+msgid "No badges yet"
+msgstr ""
+
+#: mvp_community/contrib/badges/templates/mvp_community/badges/account.html:44
+msgid "Badges you earn, and the ones you're close to, show here."
+msgstr ""
+
+#: mvp_community/contrib/badges/templates/mvp_community/badges/account.html:47
+msgid "See every badge"
+msgstr ""
+
+#: mvp_community/contrib/badges/templates/mvp_community/badges/list.html:6
+msgid "Your badges"
+msgstr ""
+
+#: mvp_community/contrib/badges/views.py:18
+#, python-format
+msgid "%(badge)s is on your profile."
+msgstr ""
+
+#: mvp_community/contrib/badges/views.py:20
+#, python-format
+msgid "%(badge)s is no longer featured."
+msgstr ""
+
+#: mvp_community/contrib/badges/views.py:23
+#, python-format
+msgid "%(badge)s is hidden from your profile."
+msgstr ""
+
+#: mvp_community/contrib/badges/views.py:25
+#, python-format
+msgid "%(badge)s shows on your profile again."
+msgstr ""
+
+#: mvp_community/contrib/badges/views.py:34
+#: mvp_community/integrations/activity/views.py:100
+#: mvp_community/integrations/notifications/views.py:131
+msgid "Account Center"
+msgstr ""
+
+#: mvp_community/contrib/badges/views.py:71
+msgid "You do not hold that badge."
+msgstr ""
+
+#: mvp_community/contrib/badges/views.py:79
+#, python-format
+msgid "You can feature %(limit)s badges. Stop featuring one first."
+msgstr ""
+
+#: mvp_community/integrations/activity/menus.py:12
 #: mvp_community/integrations/activity/views.py:98
 #: mvp_community/integrations/activity/views.py:100
 #: mvp_community/templates/cotton/mvp_community/activity/following_card.html:4
+#: mvp_community/templates/cotton/mvp_community/activity/following_card.html:5
 #: mvp_community/templates/mvp_community/activity/feed.html:5
 msgid "Following"
 msgstr ""
@@ -35,13 +468,26 @@ msgstr ""
 msgid "The people and things whose activity reaches your feed."
 msgstr ""
 
-#: mvp_community/integrations/activity/views.py:100
-#: mvp_community/integrations/notifications/views.py:120
-msgid "Account Center"
+#: mvp_community/integrations/notifications/badges.py:19
+msgid "Badge earned"
+msgstr ""
+
+#: mvp_community/integrations/notifications/badges.py:20
+msgid "When you earn a badge or reach a new tier of one"
+msgstr ""
+
+#: mvp_community/integrations/notifications/badges.py:41
+#, python-format
+msgid "You earned %(badge)s: %(tier)s"
+msgstr ""
+
+#: mvp_community/integrations/notifications/badges.py:43
+#, python-format
+msgid "You earned %(badge)s"
 msgstr ""
 
 #: mvp_community/integrations/notifications/frequencies.py:12
-#: mvp_community/integrations/notifications/views.py:28
+#: mvp_community/integrations/notifications/views.py:30
 msgid "Weekly digest"
 msgstr ""
 
@@ -49,71 +495,81 @@ msgstr ""
 msgid "Bundle notifications into a weekly email"
 msgstr ""
 
-#: mvp_community/integrations/notifications/menus.py:11
-#: mvp_community/integrations/notifications/views.py:38
-#: mvp_community/integrations/notifications/views.py:39
-#: mvp_community/integrations/notifications/views.py:120
+#: mvp_community/integrations/notifications/menus.py:12
+#: mvp_community/integrations/notifications/views.py:40
+#: mvp_community/integrations/notifications/views.py:41
+#: mvp_community/integrations/notifications/views.py:131
 #: mvp_community/templates/cotton/mvp_community/notifications/bell.html:10
 #: mvp_community/templates/cotton/mvp_community/notifications/bell.html:23
 #: mvp_community/templates/cotton/mvp_community/notifications/preferences_card.html:4
+#: mvp_community/templates/cotton/mvp_community/notifications/preferences_card.html:5
 msgid "Notifications"
 msgstr ""
 
-#: mvp_community/integrations/notifications/views.py:26
+#: mvp_community/integrations/notifications/views.py:28
 msgid "As it happens"
 msgstr ""
 
-#: mvp_community/integrations/notifications/views.py:27
+#: mvp_community/integrations/notifications/views.py:29
 msgid "Daily digest"
 msgstr ""
 
-#: mvp_community/integrations/notifications/views.py:118
+#: mvp_community/integrations/notifications/views.py:129
 #: mvp_community/templates/mvp_community/notifications/list.html:11
 #: mvp_community/templates/mvp_community/notifications/preferences.html:17
-#: mvp_community/templates/mvp_community/notifications/unsubscribe.html:36
-#: mvp_community/templates/mvp_community/notifications/unsubscribe.html:40
+#: mvp_community/templates/mvp_community/notifications/unsubscribe.html:39
+#: mvp_community/templates/mvp_community/notifications/unsubscribe.html:43
 #: mvp_community/templates/notifications/email/unsubscribe_footer.html:5
 msgid "Notification preferences"
 msgstr ""
 
-#: mvp_community/integrations/notifications/views.py:119
-#: mvp_community/templates/cotton/mvp_community/notifications/preferences_card.html:5
+#: mvp_community/integrations/notifications/views.py:130
+#: mvp_community/templates/cotton/mvp_community/notifications/preferences_card.html:7
 msgid "Choose which notifications you receive, and where."
 msgstr ""
 
-#: mvp_community/integrations/notifications/views.py:157
+#: mvp_community/integrations/notifications/views.py:172
 msgid "Your notification preferences are saved."
 msgstr ""
 
-#: mvp_community/integrations/notifications/views.py:169
+#: mvp_community/integrations/notifications/views.py:184
 #: mvp_community/templates/mvp_community/notifications/unsubscribe.html:3
 #: mvp_community/templates/notifications/email/unsubscribe_footer.html:5
 msgid "Unsubscribe"
 msgstr ""
 
-#: mvp_community/integrations/push/channels.py:29
+#: mvp_community/integrations/push/actions.py:90
+#: mvp_community/templates/notifications/email/realtime/message.html:10
+msgid "Open"
+msgstr ""
+
+#: mvp_community/integrations/push/actions.py:91
+msgid "Mark as read"
+msgstr ""
+
+#: mvp_community/integrations/push/channels.py:55
 msgid "Push"
 msgstr ""
 
-#: mvp_community/integrations/push/channels.py:94
-#: mvp_community/templates/cotton/mvp_community/notifications/push_card.html:5
+#: mvp_community/integrations/push/channels.py:233
+#: mvp_community/templates/cotton/mvp_community/notifications/push_card.html:6
 msgid "Push notifications"
 msgstr ""
 
-#: mvp_community/integrations/push/channels.py:95
+#: mvp_community/integrations/push/channels.py:234
 msgid "Push is on for this browser."
 msgstr ""
 
-#: mvp_community/integrations/push/subscriptions.py:113
+#: mvp_community/integrations/push/subscriptions.py:124
 msgid "Unknown browser"
 msgstr ""
 
-#: mvp_community/integrations/push/subscriptions.py:116
+#: mvp_community/integrations/push/subscriptions.py:127
 #, python-format
 msgid "%(family)s on %(place)s"
 msgstr ""
 
-#: mvp_community/integrations/push/views.py:131
+#: mvp_community/integrations/push/views.py:182
 #, python-format
 msgid "Push to %(browser)s is stopped."
 msgstr ""
@@ -143,16 +599,16 @@ msgstr ""
 msgid "Follow"
 msgstr ""
 
-#: mvp_community/templates/cotton/mvp_community/activity/followers.html:20
+#: mvp_community/templates/cotton/mvp_community/activity/followers.html:22
 #, python-format
 msgid "and %(more)s more"
 msgstr ""
 
-#: mvp_community/templates/cotton/mvp_community/activity/followers.html:22
+#: mvp_community/templates/cotton/mvp_community/activity/followers.html:24
 msgid "Nobody follows this yet."
 msgstr ""
 
-#: mvp_community/templates/cotton/mvp_community/activity/following_card.html:5
+#: mvp_community/templates/cotton/mvp_community/activity/following_card.html:7
 msgid "See everyone and everything you follow, and stop following any of it."
 msgstr ""
 
@@ -171,61 +627,61 @@ msgstr[1] ""
 msgid "Unread:"
 msgstr ""
 
-#: mvp_community/templates/cotton/mvp_community/notifications/push_card.html:9
+#: mvp_community/templates/cotton/mvp_community/notifications/push_card.html:11
 msgid "Get your notifications on this device as they happen, even when the site is closed. When you turn push on, your browser asks whether to allow notifications from this site."
 msgstr ""
 
-#: mvp_community/templates/cotton/mvp_community/notifications/push_card.html:10
+#: mvp_community/templates/cotton/mvp_community/notifications/push_card.html:12
 msgid "Your browser is asking whether to allow notifications. Choose Allow to turn push on."
 msgstr ""
 
-#: mvp_community/templates/cotton/mvp_community/notifications/push_card.html:14
+#: mvp_community/templates/cotton/mvp_community/notifications/push_card.html:16
 msgid "Turn on push for this browser"
 msgstr ""
 
-#: mvp_community/templates/cotton/mvp_community/notifications/push_card.html:19
+#: mvp_community/templates/cotton/mvp_community/notifications/push_card.html:21
 msgid "Turning push on needs JavaScript in this browser."
 msgstr ""
 
-#: mvp_community/templates/cotton/mvp_community/notifications/push_card.html:23
+#: mvp_community/templates/cotton/mvp_community/notifications/push_card.html:25
 msgid "Push is on for this browser. A test notification is on its way."
 msgstr ""
 
-#: mvp_community/templates/cotton/mvp_community/notifications/push_card.html:25
+#: mvp_community/templates/cotton/mvp_community/notifications/push_card.html:27
 msgid "Push is on for this browser. The notifications you have on for push arrive here."
 msgstr ""
 
-#: mvp_community/templates/cotton/mvp_community/notifications/push_card.html:29
+#: mvp_community/templates/cotton/mvp_community/notifications/push_card.html:31
 msgid "Notifications from this site are blocked in this browser. To get push here, allow notifications for this site in your browser's settings, then reload this page."
 msgstr ""
 
-#: mvp_community/templates/cotton/mvp_community/notifications/push_card.html:32
+#: mvp_community/templates/cotton/mvp_community/notifications/push_card.html:34
 msgid "On iPhone and iPad, push only reaches the site from your Home Screen. Tap Share, choose Add to Home Screen, then open the site from there and turn push on."
 msgstr ""
 
-#: mvp_community/templates/cotton/mvp_community/notifications/push_card.html:35
+#: mvp_community/templates/cotton/mvp_community/notifications/push_card.html:37
 msgid "This browser can't receive push notifications. You still get your notifications on the site."
 msgstr ""
 
-#: mvp_community/templates/cotton/mvp_community/notifications/push_card.html:38
+#: mvp_community/templates/cotton/mvp_community/notifications/push_card.html:40
 msgid "Browsers receiving push"
 msgstr ""
 
-#: mvp_community/templates/cotton/mvp_community/notifications/push_card.html:46
+#: mvp_community/templates/cotton/mvp_community/notifications/push_card.html:48
 msgid "This browser"
 msgstr ""
 
-#: mvp_community/templates/cotton/mvp_community/notifications/push_card.html:46
+#: mvp_community/templates/cotton/mvp_community/notifications/push_card.html:48
 #, python-format
 msgid "Turned on %(date)s"
 msgstr ""
 
-#: mvp_community/templates/cotton/mvp_community/notifications/push_card.html:51
+#: mvp_community/templates/cotton/mvp_community/notifications/push_card.html:53
 #, python-format
 msgid "Stop push to %(name)s"
 msgstr ""
 
-#: mvp_community/templates/cotton/mvp_community/notifications/push_card.html:52
+#: mvp_community/templates/cotton/mvp_community/notifications/push_card.html:54
 msgid "Stop"
 msgstr ""
 
@@ -261,37 +717,42 @@ msgstr ""
 msgid "Notification"
 msgstr ""
 
-#: mvp_community/templates/mvp_community/notifications/preferences.html:35
-#, python-format
-msgid "How often %(type)s arrive by email"
-msgstr ""
-
-#: mvp_community/templates/mvp_community/notifications/preferences.html:37
-msgid "Email"
-msgstr ""
-
-#: mvp_community/templates/mvp_community/notifications/preferences.html:51
+#: mvp_community/templates/mvp_community/notifications/preferences.html:44
 msgid "Not available"
 msgstr ""
 
-#: mvp_community/templates/mvp_community/notifications/preferences.html:53
+#: mvp_community/templates/mvp_community/notifications/preferences.html:46
 #, python-format
 msgid "%(type)s by %(channel)s"
 msgstr ""
 
-#: mvp_community/templates/mvp_community/notifications/preferences.html:55
+#: mvp_community/templates/mvp_community/notifications/preferences.html:48
 msgid "Always sent"
 msgstr ""
 
-#: mvp_community/templates/mvp_community/notifications/preferences.html:70
+#: mvp_community/templates/mvp_community/notifications/preferences.html:62
+#, python-format
+msgid "How often %(type)s arrive by email"
+msgstr ""
+
+#: mvp_community/templates/mvp_community/notifications/preferences.html:64
+#: mvp_community/templates/mvp_community/notifications/preferences.html:80
+msgid "Email"
+msgstr ""
+
+#: mvp_community/templates/mvp_community/notifications/preferences.html:83
+msgid "Always as it happens"
+msgstr ""
+
+#: mvp_community/templates/mvp_community/notifications/preferences.html:94
 msgid "Save"
 msgstr ""
 
-#: mvp_community/templates/mvp_community/notifications/preferences.html:75
+#: mvp_community/templates/mvp_community/notifications/preferences.html:99
 msgid "Nothing to choose"
 msgstr ""
 
-#: mvp_community/templates/mvp_community/notifications/preferences.html:75
+#: mvp_community/templates/mvp_community/notifications/preferences.html:99
 msgid "This site sends no notifications you can turn on or off."
 msgstr ""
 
@@ -343,7 +804,7 @@ msgstr ""
 msgid "Notifications on the site stay as they are."
 msgstr ""
 
-#: mvp_community/templates/mvp_community/notifications/unsubscribe.html:35
+#: mvp_community/templates/mvp_community/notifications/unsubscribe.html:38
 msgid "Turn off these emails"
 msgstr ""
 
@@ -374,10 +835,6 @@ msgid "Today: %(counter)s new notification"
 msgid_plural "Today: %(counter)s new notifications"
 msgstr[0] ""
 msgstr[1] ""
-
-#: mvp_community/templates/notifications/email/realtime/message.html:10
-msgid "Open"
-msgstr ""
 
 #: mvp_community/templates/notifications/email/unsubscribe_footer.html:4
 #, python-format
