@@ -70,6 +70,7 @@ Two badges with the same slug, or a badge with none, stop the project starting w
 
 A tier is a threshold, and may carry a name and a colour. Write `badges.Tier(threshold, name, variant)`, or give a bare number where you want the defaults. `get_tiers()` on a definition returns the tiers sorted by threshold, as `TierInfo` objects with these attributes: `number` (counting from 1), `threshold`, `name`, `variant`, `only` and `shown`.
 
+- `tier_infos(tiers)` in `mvp_community.contrib.badges.definitions` does the naming and colouring for a list of `Tier` objects sorted by threshold. `get_tiers()` calls it, and a badge staff create in the admin, which has one tier, uses it too.
 - A tier with no name is called "Tier 2" and the like, from its position, so a tier is never told apart by colour alone.
 - A tier with no colour takes one from the ladder, from the top tier down: warning, info, secondary, then neutral. A badge with one tier is primary. Set `variant` to a daisyUI colour such as `"error"` to choose your own.
 - `shown` is true when the badge has more than one tier. A badge with one tier needs no tier label.
@@ -94,7 +95,7 @@ The app's own code reads a key with `mvp_community.contrib.badges.conf.setting(n
 
 ## Award and take back awards in code
 
-Each earned tier is an `Award`, stored by `Award.objects.grant`. A database constraint allows one award for each person, badge and tier, and one for each person, badge, tier and object, so two awards made at the same moment give one. `grant` returns `None` for the one that lost:
+Each earned tier is an `Award`, stored by `Award.objects.grant`. `Award.objects` is an `AwardQuerySet`, which carries every way an award is given or taken, so a check, the admin and your own code share one path. A database constraint allows one award for each person, badge and tier, and one for each person, badge, tier and object, so two awards made at the same moment give one. `grant` returns `None` for the one that lost:
 
 ```python
 from mvp_community.contrib.badges.models import Award, Badge
