@@ -1,6 +1,7 @@
 """Fixtures shared across the test suite."""
 
 import os
+from contextlib import contextmanager
 from datetime import timedelta
 
 import pytest
@@ -169,3 +170,22 @@ def define_badge(badge_registry, db):
         return BadgeChecker().sync()[slug]
 
     return define
+
+
+@pytest.fixture
+def heard():
+    # Collects what a signal is sent with while the block runs.
+    @contextmanager
+    def listen(signal):
+        sent = []
+
+        def receiver(sender, **kwargs):
+            sent.append(kwargs)
+
+        signal.connect(receiver, weak=False)
+        try:
+            yield sent
+        finally:
+            signal.disconnect(receiver)
+
+    return listen

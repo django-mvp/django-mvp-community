@@ -3,7 +3,6 @@
 import json
 import subprocess
 import sys
-from contextlib import contextmanager
 from pathlib import Path
 
 import pytest
@@ -83,21 +82,6 @@ def run(script: str) -> dict:
     )
     assert result.returncode == 0, result.stderr
     return json.loads(result.stdout.strip().splitlines()[-1])
-
-
-@contextmanager
-def heard(signal):
-    """Collect what a signal is sent with while the block runs."""
-    sent = []
-
-    def receiver(sender, **kwargs):
-        sent.append(kwargs)
-
-    signal.connect(receiver, weak=False)
-    try:
-        yield sent
-    finally:
-        signal.disconnect(receiver)
 
 
 @pytest.fixture
@@ -282,7 +266,12 @@ class TestCheckTiers:
         assert Progress.objects.get(user=person, badge=row).value == 12
 
     def test_checking_again_awards_nothing_and_announces_nothing(
-        self, define_measured, numbers, person, django_capture_on_commit_callbacks
+        self,
+        define_measured,
+        numbers,
+        person,
+        django_capture_on_commit_callbacks,
+        heard,
     ) -> None:
         define_measured(tiers=[1, 10])
         numbers[person.pk] = 12
@@ -311,7 +300,12 @@ class TestCheckTiers:
         assert Award.objects.filter(user=person).count() == 3
 
     def test_the_award_is_announced_as_earned_not_found_later(
-        self, define_measured, numbers, person, django_capture_on_commit_callbacks
+        self,
+        define_measured,
+        numbers,
+        person,
+        django_capture_on_commit_callbacks,
+        heard,
     ) -> None:
         define_measured()
         numbers[person.pk] = 1
@@ -349,7 +343,12 @@ class TestCheckTiers:
         assert Progress.objects.get(user=person, badge=row).value == 0
 
     def test_a_revocable_badge_takes_back_the_tier_no_longer_reached(
-        self, define_measured, numbers, person, django_capture_on_commit_callbacks
+        self,
+        define_measured,
+        numbers,
+        person,
+        django_capture_on_commit_callbacks,
+        heard,
     ) -> None:
         row = define_measured(tiers=[1, 10], revocable=True)
         numbers[person.pk] = 12
@@ -569,7 +568,7 @@ class TestCheckObjects:
         assert [a.object_id for a in result.awarded] == [str(second.pk)]
 
     def test_a_revocable_badge_takes_back_the_award_for_an_object_no_longer_returned(
-        self, define_per_object, returned, person
+        self, define_per_object, returned, person, heard
     ) -> None:
         row = define_per_object(revocable=True)
         kept, dropped = GroupFactory.create_batch(2)

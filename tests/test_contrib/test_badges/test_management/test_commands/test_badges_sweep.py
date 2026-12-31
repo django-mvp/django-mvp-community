@@ -1,7 +1,6 @@
 """The sweep that checks everyone against every badge."""
 
 import re
-from contextlib import contextmanager
 from io import StringIO
 
 import pytest
@@ -15,21 +14,6 @@ from mvp_community.contrib.badges.checker import BadgeChecker
 from mvp_community.contrib.badges.models import Award, Badge, Progress
 from mvp_community.contrib.badges.signals import badge_awarded, badge_revoked
 from tests.factories import CommentFactory, UserFactory
-
-
-@contextmanager
-def heard(signal):
-    """Collect what a signal is sent with while the block runs."""
-    sent = []
-
-    def receiver(sender, **kwargs):
-        sent.append(kwargs)
-
-    signal.connect(receiver, weak=False)
-    try:
-        yield sent
-    finally:
-        signal.disconnect(receiver)
 
 
 def commented(self, user):
@@ -64,7 +48,7 @@ class TestBadgesSweep:
         return people
 
     def test_it_awards_what_people_reached_before_the_badge_was_defined(
-        self, talkers, django_capture_on_commit_callbacks
+        self, talkers, django_capture_on_commit_callbacks, heard
     ) -> None:
         with (
             heard(badge_awarded) as sent,
@@ -106,7 +90,7 @@ class TestBadgesSweep:
         assert re.findall(r"\d+", printed) == ["0", "0"]
 
     def test_it_takes_back_what_a_revocable_badge_no_longer_measures(
-        self, define_badge, person, django_capture_on_commit_callbacks
+        self, define_badge, person, django_capture_on_commit_callbacks, heard
     ) -> None:
         row = define_badge("talker", tiers=[1], measure=commented, revocable=True)
         Award.objects.grant(person, row)

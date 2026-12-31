@@ -1,7 +1,5 @@
 """Staff create badges, award them by hand and take awards back, in the admin."""
 
-from contextlib import contextmanager
-
 import pytest
 from django.contrib import admin
 from django.contrib.admin.models import LogEntry
@@ -15,20 +13,6 @@ from mvp_community.contrib.badges.admin import BadgeAdmin, ProgressAdmin
 from mvp_community.contrib.badges.models import Award, AwardQuerySet, Badge, Progress
 from mvp_community.contrib.badges.signals import badge_awarded, badge_revoked
 from tests.factories import AwardFactory, BadgeFactory, GroupFactory, UserFactory
-
-
-@contextmanager
-def heard(signal):
-    sent = []
-
-    def receiver(sender, **kwargs):
-        sent.append(kwargs)
-
-    signal.connect(receiver, weak=False)
-    try:
-        yield sent
-    finally:
-        signal.disconnect(receiver)
 
 
 @pytest.fixture
@@ -272,7 +256,7 @@ class TestAwardAdmin:
         assert queries_with(3) == queries_with(30)
 
     def test_staff_award_a_badge_made_in_the_admin(
-        self, client, staff, person, django_capture_on_commit_callbacks
+        self, client, staff, person, django_capture_on_commit_callbacks, heard
     ) -> None:
         made = BadgeFactory()
 
@@ -394,7 +378,7 @@ class TestAwardAdmin:
         assert (award.featured, award.hidden) == (False, False)
 
     def test_taking_back_one_award_sends_it_and_recounts(
-        self, client, staff, person, django_capture_on_commit_callbacks
+        self, client, staff, person, django_capture_on_commit_callbacks, heard
     ) -> None:
         made = BadgeFactory()
         with django_capture_on_commit_callbacks(execute=True):
@@ -411,7 +395,7 @@ class TestAwardAdmin:
         assert made.award_count == 0
 
     def test_taking_back_selected_awards_sends_each_once_and_recounts(
-        self, client, staff
+        self, client, staff, heard
     ) -> None:
         made = BadgeFactory()
         awards = [Award.objects.grant(UserFactory(), made, by=staff) for _ in range(3)]

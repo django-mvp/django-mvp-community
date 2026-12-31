@@ -1,7 +1,5 @@
 """Badges, the awards people earn and the progress they make."""
 
-from contextlib import contextmanager
-
 import pytest
 from django.contrib.auth.models import Group
 from django.db import IntegrityError, transaction
@@ -10,21 +8,6 @@ from mvp_community.contrib import badges
 from mvp_community.contrib.badges.models import Award, AwardQuerySet, Badge, Progress
 from mvp_community.contrib.badges.signals import badge_awarded, badge_revoked
 from tests.factories import AwardFactory, BadgeFactory, GroupFactory, UserFactory
-
-
-@contextmanager
-def heard(signal):
-    """Collect what a signal is sent with while the block runs."""
-    sent = []
-
-    def receiver(sender, **kwargs):
-        sent.append(kwargs)
-
-    signal.connect(receiver, weak=False)
-    try:
-        yield sent
-    finally:
-        signal.disconnect(receiver)
 
 
 @pytest.fixture
@@ -214,7 +197,7 @@ class TestGrant:
         assert (award.by_hand, award.awarded_by) == (True, None)
 
     def test_the_award_is_announced_once_committed(
-        self, badge, person, django_capture_on_commit_callbacks
+        self, badge, person, django_capture_on_commit_callbacks, heard
     ) -> None:
         with heard(badge_awarded) as sent:
             with django_capture_on_commit_callbacks(execute=False) as callbacks:
@@ -227,7 +210,7 @@ class TestGrant:
         assert sent == [{"signal": badge_awarded, "award": award, "backfill": True}]
 
     def test_a_grant_that_added_nothing_announces_nothing(
-        self, badge, person, django_capture_on_commit_callbacks
+        self, badge, person, django_capture_on_commit_callbacks, heard
     ) -> None:
         Award.objects.grant(person, badge)
 
@@ -241,7 +224,9 @@ class TestGrant:
 
 
 class TestRevoke:
-    def test_it_deletes_the_awards_and_says_so_for_each(self, badge, person) -> None:
+    def test_it_deletes_the_awards_and_says_so_for_each(
+        self, badge, person, heard
+    ) -> None:
         awards = [Award.objects.grant(person, badge, tier=n) for n in (1, 2)]
 
         with heard(badge_revoked) as sent:
@@ -268,7 +253,7 @@ class TestRevoke:
         )
         assert counts == {one.pk: 1, other.pk: 1}
 
-    def test_taking_back_what_is_not_held_does_nothing(self, badge) -> None:
+    def test_taking_back_what_is_not_held_does_nothing(self, badge, heard) -> None:
         with heard(badge_revoked) as sent:
             Award.objects.none().revoke()
 
@@ -310,7 +295,7 @@ class TestAwardByHand:
         assert Badge.objects.get(pk=row.pk).award_count == 1
 
     def test_it_announces_the_award_once_committed_as_earned_just_now(
-        self, define_badge, person, staff, django_capture_on_commit_callbacks
+        self, define_badge, person, staff, django_capture_on_commit_callbacks, heard
     ) -> None:
         define_badge("helper")
 
@@ -328,7 +313,7 @@ class TestAwardByHand:
         assert badges.award(person, row, by=staff) is not None
 
     def test_a_badge_turned_off_returns_none_changes_nothing_and_announces_nothing(
-        self, define_badge, person, staff, django_capture_on_commit_callbacks
+        self, define_badge, person, staff, django_capture_on_commit_callbacks, heard
     ) -> None:
         row = define_badge("helper")
         Badge.objects.filter(pk=row.pk).update(enabled=False)
@@ -345,7 +330,7 @@ class TestAwardByHand:
         assert Badge.objects.get(pk=row.pk).award_count == 0
 
     def test_a_tier_already_held_returns_none_changes_nothing_and_announces_nothing(
-        self, define_badge, person, staff, django_capture_on_commit_callbacks
+        self, define_badge, person, staff, django_capture_on_commit_callbacks, heard
     ) -> None:
         row = define_badge("helper")
         badges.award(person, "helper", by=staff)
@@ -410,7 +395,7 @@ class TestAwardByHand:
 
 class TestRevokeByHand:
     def test_each_award_is_deleted_announced_and_recounted(
-        self, define_badge, person, staff
+        self, define_badge, person, staff, heard
     ) -> None:
         row = define_badge("helper", tiers=[1, 10])
         other = UserFactory()
@@ -428,3 +413,18 @@ class TestRevokeByHand:
             (person, row),
         ]
         assert Badge.objects.get(pk=row.pk).award_count == 1
+
+
+class TestFieldDocumentation:
+    def test_every_field_has_help_text_and_a_verbose_name_of_its_own(self) -> None:
+        missing = []
+        for model in (Badge, Award, Progress):
+            for field in model._meta.concrete_fields:
+                if field.auto_created:
+                    continue
+                if not field.help_text:
+                    missing.append(f"{model.__name__}.{field.name}: help_text")
+                if field._verbose_name is None:
+                    missing.append(f"{model.__name__}.{field.name}: verbose_name")
+
+        assert missing == []
