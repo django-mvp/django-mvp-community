@@ -67,7 +67,7 @@ A `BadgeDefinition` has these attributes:
 
 `measure(user)` returns the number the tiers are compared with, such as the comments a person has written.
 
-Two badges with the same slug, or a badge with none, stop the project starting with an `ImproperlyConfigured` error that names the problem.
+Two badges with the same slug, a badge with none, a slug that is not a valid slug (letters, numbers, hyphens and underscores) and a slug, name, description or icon longer than the column that stores it (50, 100, 200 and 60 characters) stop the project starting with an `ImproperlyConfigured` error that names the class and the field. A translated name is measured by its text in the source language.
 
 ## Name and colour a tier
 

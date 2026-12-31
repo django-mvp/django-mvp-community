@@ -7,6 +7,7 @@ import textwrap
 
 import pytest
 from django.core.exceptions import ImproperlyConfigured
+from django.utils.translation import gettext_lazy
 
 from mvp_community.contrib.badges.definitions import BadgeDefinition
 
@@ -67,6 +68,50 @@ class TestRegister:
 
         with pytest.raises(ImproperlyConfigured, match="commenter"):
             badge_registry.register(badge("commenter"))
+
+    @pytest.mark.parametrize(
+        ("field", "value"),
+        [
+            ("slug", "a" * 51),
+            ("name", "n" * 101),
+            ("description", "d" * 201),
+            ("icon", "i" * 61),
+        ],
+    )
+    def test_a_value_longer_than_its_column_names_the_class_and_field(
+        self, badge_registry, field, value
+    ) -> None:
+        definition = type("Defined", (BadgeDefinition,), {"slug": "ok", field: value})
+
+        with pytest.raises(ImproperlyConfigured, match=rf"Defined\.{field}"):
+            badge_registry.register(definition)
+
+    def test_a_lazy_name_is_measured_by_its_text(self, badge_registry) -> None:
+        definition = type(
+            "Defined",
+            (BadgeDefinition,),
+            {"slug": "ok", "name": gettext_lazy("n" * 101)},
+        )
+
+        with pytest.raises(ImproperlyConfigured, match=r"Defined\.name"):
+            badge_registry.register(definition)
+
+    def test_a_slug_that_is_not_a_valid_slug_names_the_class(
+        self, badge_registry
+    ) -> None:
+        with pytest.raises(ImproperlyConfigured, match=r"Defined\.slug"):
+            badge_registry.register(badge("two words"))
+
+    def test_a_value_exactly_as_long_as_its_column_is_accepted(
+        self, badge_registry
+    ) -> None:
+        definition = type(
+            "Defined",
+            (BadgeDefinition,),
+            {"slug": "a" * 50, "description": "d" * 200},
+        )
+
+        assert badge_registry.register(definition) is definition
 
     def test_an_unknown_slug_has_no_definition(self, badge_registry) -> None:
         assert badge_registry.get("missing") is None
