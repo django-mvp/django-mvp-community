@@ -22,8 +22,17 @@ from .registry import register, registry
 
 if TYPE_CHECKING:
     from .checker import CheckResult
+    from .models import Award
 
-__all__ = ["BadgeDefinition", "Tier", "check", "register", "registry"]
+__all__ = [
+    "BadgeDefinition",
+    "Tier",
+    "award",
+    "check",
+    "register",
+    "registry",
+    "revoke",
+]
 
 
 def check(user, slugs: list[str] | None = None) -> "CheckResult":
@@ -48,3 +57,46 @@ def check(user, slugs: list[str] | None = None) -> "CheckResult":
     if slugs is not None:
         definitions = [d for d in registry.all() if d.slug in slugs]
     return BadgeChecker().check(user, definitions)
+
+
+def award(user, badge, by, obj=None, tier: int = 1) -> "Award | None":
+    """Award a person one tier of a badge by hand.
+
+    The award is marked as made by hand, so a check never takes it back. It is
+    announced once the transaction commits.
+
+    Args:
+        user: The person.
+        badge: The ``Badge``, or its slug.
+        by: The staff member awarding it.
+        obj: What the award is for, for a badge earned once per object.
+        tier: The tier's position, counting from 1.
+
+    Returns:
+        The new award, or None when the person already held it.
+
+    Raises:
+        Badge.DoesNotExist: When no badge has the slug.
+        ValueError: When ``by`` is None.
+    """
+    from .models import Award, Badge
+
+    if by is None:
+        raise ValueError("An award by hand needs the person awarding it as `by`.")
+    if isinstance(badge, str):
+        badge = Badge.objects.get(slug=badge)
+    granted: Award | None = Award.objects.grant(user, badge, tier=tier, obj=obj, by=by)
+    return granted
+
+
+def revoke(awards) -> int:
+    """Take awards back, saying so for each and recounting the badges.
+
+    Args:
+        awards: A queryset of ``Award``.
+
+    Returns:
+        How many awards were taken back.
+    """
+    taken: int = awards.revoke()
+    return taken

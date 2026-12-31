@@ -61,6 +61,8 @@ A `BadgeDefinition` has these attributes:
 | `icon` | The name of an icon you register in your `EASY_ICONS` setting. Defaults to `badges`. |
 | `tiers` | The levels of the badge: a list of numbers, `Tier` objects, or both. Defaults to one tier at 1. |
 | `secret` | `True` hides the name and description from anyone who has not earned the badge. |
+| `revocable` | `True` lets a check take back a tier the person no longer reaches. Defaults to `False`, so a person keeps what they earned. |
+| `per_object` | `True` makes the badge earned once for each object, such as each popular post. See [Earn a badge once for each object](#earn-a-badge-once-for-each-object). |
 
 `measure(user)` returns the number the tiers are compared with, such as the comments a person has written.
 
@@ -74,6 +76,65 @@ A tier is a threshold, and may carry a name and a colour. Write `badges.Tier(thr
 - A tier with no name is called "Tier 2" and the like, from its position, so a tier is never told apart by colour alone.
 - A tier with no colour takes one from the ladder, from the top tier down: warning, info, secondary, then neutral. A badge with one tier is primary. Set `variant` to a daisyUI colour such as `"error"` to choose your own.
 - `shown` is true when the badge has more than one tier. A badge with one tier needs no tier label.
+
+## Check a person against the badges
+
+Call `badges.check(user)` when something a badge measures may have changed. It calls `measure` for every enabled badge, awards each tier the number reaches, and stores the number as the person's progress:
+
+```python
+from mvp_community.contrib import badges
+
+result = badges.check(user)
+result.awarded  # the awards made by this check
+result.revoked  # how many awards it took back
+```
+
+- A person who jumps from 0 to 120 on a badge with tiers at 1, 10 and 100 is given all three tiers, each as its own award. Checking again adds nothing and announces nothing.
+- A number below 0 counts as 0.
+- Pass `slugs=["commenter"]` to check only the badges you name.
+- A badge keeps its tiers when the number falls. A badge with `revocable = True` takes back the tiers the person no longer reaches, sends `badge_revoked` for each, and recounts the badge.
+- An award made by hand is never taken back by a check, even on a revocable badge. A tier a person holds by hand that the number later reaches is not awarded a second time, and stays an award by hand.
+- A badge staff turned off is neither awarded nor taken back, and its awards are kept.
+- A badge added to your code has no row until the next `migrate`, and a check skips it until then.
+- Someone who is not saved, or not signed in, gets an empty result and nothing is stored.
+
+A check stores progress only when the number changed. A person with no progress row is at 0.
+
+## Earn a badge once for each object
+
+Set `per_object = True` and write `objects(user)` in place of `measure`. It returns the model instances the person has earned the badge for, and the person is awarded the badge once for each:
+
+```python
+@badges.register
+class PopularPost(badges.BadgeDefinition):
+    slug = "popular-post"
+    name = _("Popular post")
+    per_object = True
+    revocable = True
+
+    def objects(self, user):
+        return Post.objects.filter(author=user, likes__gte=10)
+```
+
+The person's progress is the number of objects. An object returned twice is awarded once, and a model keyed by a UUID works like any other. A revocable badge takes back the awards for objects no longer returned, other than awards made by hand.
+
+## Award a badge by hand
+
+`badges.award(user, badge, by, obj=None, tier=1)` awards one tier. `badge` is a `Badge` or its slug, and `by` is the staff member awarding it, which is required:
+
+```python
+award = badges.award(user, "commenter", by=request.user, tier=2)
+```
+
+The award is marked as made by hand and `badge_awarded` is sent once the transaction commits. It returns `None` and changes nothing when the person already holds the tier, or the object for a badge earned once for each object. It raises `Badge.DoesNotExist` for a slug that no badge has.
+
+`badges.revoke(awards)` takes a queryset of awards back, and returns how many it took:
+
+```python
+from mvp_community.contrib.badges.models import Award
+
+badges.revoke(Award.objects.filter(user=user, badge__slug="commenter"))
+```
 
 ## Set how badges behave
 
@@ -118,6 +179,8 @@ Take awards back with `revoke()` on any set of awards. It deletes them, sends `b
 ```python
 Award.objects.filter(user=user, badge=badge).revoke()
 ```
+
+It returns how many awards it took back.
 
 `Award.objects.shown()` returns the awards of enabled badges that the person has not hidden.
 
