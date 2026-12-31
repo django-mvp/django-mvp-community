@@ -3,6 +3,8 @@
 # Everything in the demo fails quietly: an unresolvable component renders empty
 # and a menu entry whose URL will not resolve is dropped from the tree.
 
+from datetime import datetime
+
 import pytest
 from django.conf import settings
 from django.contrib.auth import get_user_model
@@ -12,7 +14,8 @@ from django.core.management import CommandError, call_command
 from django.shortcuts import resolve_url
 from django.test import override_settings
 from django.urls import reverse
-from django.utils import translation
+from django.utils import timezone, translation
+from easy_icons import icon
 from generic_notifications.models import NotificationFrequencyPreference
 from generic_notifications.registry import registry
 from post_office import mail as post_office_mail
@@ -24,7 +27,7 @@ from mvp_community.integrations.push.subscriptions import (
     Browser,
     is_push_endpoint,
 )
-from tests.factories import PushSubscriptionFactory
+from tests.factories import CommentFactory, PostFactory, PushSubscriptionFactory
 
 # The address a page guarded by LoginRequiredMixin sends an anonymous visitor to.
 SIGN_IN_URL = resolve_url(settings.LOGIN_URL)
@@ -516,3 +519,102 @@ class TestSeedPushPreviews:
             notification_type="appointment_reminder",
         )
         assert stored.frequency == "daily"
+
+
+# The icon names the badges components draw, which a project's EASY_ICONS must
+# hold or drawing one raises.
+BADGES_APP_ICONS = [
+    "badges",
+    "badges.secret",
+    "badges.featured",
+    "badges.unfeature",
+    "badges.hidden",
+    "badges.show",
+    "badges.earned",
+]
+
+
+@pytest.mark.django_db
+class TestDemoPostsAndComments:
+    def test_a_post_and_a_comment_are_saved_and_valid(self) -> None:
+        post = PostFactory()
+        comment = CommentFactory(post=post)
+
+        post.full_clean()
+        comment.full_clean()
+        assert comment.post == post
+
+
+class TestDemoBadgeDefinitions:
+    def test_each_badge_has_its_own_slug(self) -> None:
+        from mvp_community.contrib import badges
+
+        slugs = [definition.slug for definition in badges.registry.all()]
+
+        assert slugs
+        assert len(slugs) == len(set(slugs))
+
+    def test_every_icon_a_badge_or_the_app_draws_is_registered(self) -> None:
+        from mvp_community.contrib import badges
+
+        names = {d.icon for d in badges.registry.all()} | set(BADGES_APP_ICONS)
+        failures = []
+        for name in sorted(names):
+            try:
+                icon(name)
+            except Exception as error:
+                failures.append(f"{name}: {error}")
+
+        assert failures == []
+
+
+@pytest.mark.django_db
+class TestDemoBadgeMeasures:
+    @pytest.fixture
+    def definitions(self):
+        from mvp_community.contrib import badges
+
+        return {d.slug: d for d in badges.registry.all()}
+
+    def test_the_writer_counts_the_persons_posts(self, definitions, person) -> None:
+        PostFactory.create_batch(2, author=person)
+        PostFactory()
+
+        assert definitions["writer"].measure(person) == 2
+
+    def test_the_commenter_counts_comments_on_other_peoples_posts(
+        self, definitions, person
+    ) -> None:
+        CommentFactory.create_batch(2, author=person)
+        CommentFactory(author=person, post=PostFactory(author=person))
+
+        assert definitions["commenter"].measure(person) == 2
+
+    def test_the_night_owl_counts_posts_written_in_the_small_hours(
+        self, definitions, person
+    ) -> None:
+        night = timezone.make_aware(datetime(2026, 1, 5, 2, 0))
+        day = timezone.make_aware(datetime(2026, 1, 5, 14, 0))
+        PostFactory(author=person, created=night)
+        PostFactory(author=person, created=day)
+
+        assert definitions["night-owl"].measure(person) == 1
+        assert definitions["night-owl"].secret
+
+    def test_a_popular_post_has_three_comments(self, definitions, person) -> None:
+        popular = PostFactory(author=person)
+        CommentFactory.create_batch(3, post=popular)
+        CommentFactory.create_batch(2, post=PostFactory(author=person))
+
+        assert list(definitions["popular-post"].objects(person)) == [popular]
+
+    def test_the_writer_is_awarded_by_the_real_checker(self, person) -> None:
+        from mvp_community.contrib import badges
+        from mvp_community.contrib.badges.checker import BadgeChecker
+
+        BadgeChecker().sync()
+        PostFactory(author=person)
+
+        result = badges.check(person, ["writer"])
+
+        assert [a.badge.slug for a in result.awarded] == ["writer"]

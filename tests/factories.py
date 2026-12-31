@@ -84,3 +84,25 @@ class AwardFactory(factory.django.DjangoModelFactory):
 
     user = factory.SubFactory(UserFactory)
     badge = factory.SubFactory(BadgeFactory)
+
+
+class PostFactory(factory.django.DjangoModelFactory):
+    """Something a person wrote in the demo, which its badges count."""
+
+    class Meta:
+        model = "demo.Post"
+
+    author = factory.SubFactory(UserFactory)
+    title = factory.Sequence(lambda n: f"Post {n}")
+    body = "Some words."
+
+
+class CommentFactory(factory.django.DjangoModelFactory):
+    """A comment on one of the demo's posts."""
+
+    class Meta:
+        model = "demo.Comment"
+
+    post = factory.SubFactory(PostFactory)
+    author = factory.SubFactory(UserFactory)
+    body = "A reply."
