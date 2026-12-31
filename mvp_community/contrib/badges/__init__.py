@@ -63,7 +63,8 @@ def award(user, badge, by, obj=None, tier: int = 1) -> "Award | None":
     """Award a person one tier of a badge by hand.
 
     The award is marked as made by hand, so a check never takes it back. It is
-    announced once the transaction commits.
+    announced once the transaction commits. A badge staff turned off cannot be
+    awarded.
 
     Args:
         user: The person.
@@ -73,7 +74,8 @@ def award(user, badge, by, obj=None, tier: int = 1) -> "Award | None":
         tier: The tier's position, counting from 1.
 
     Returns:
-        The new award, or None when the person already held it.
+        The new award, or None when the person already held it or the badge is
+        turned off.
 
     Raises:
         Badge.DoesNotExist: When no badge has the slug.
@@ -85,6 +87,8 @@ def award(user, badge, by, obj=None, tier: int = 1) -> "Award | None":
         raise ValueError("An award by hand needs the person awarding it as `by`.")
     if isinstance(badge, str):
         badge = Badge.objects.get(slug=badge)
+    if not badge.enabled:
+        return None
     granted: Award | None = Award.objects.grant(user, badge, tier=tier, obj=obj, by=by)
     return granted
 

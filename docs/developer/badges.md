@@ -172,7 +172,7 @@ The person's progress is the number of objects. An object returned twice is awar
 award = badges.award(user, "commenter", by=request.user, tier=2)
 ```
 
-The award is marked as made by hand and `badge_awarded` is sent once the transaction commits. It returns `None` and changes nothing when the person already holds the tier, or the object for a badge earned once for each object. It raises `Badge.DoesNotExist` for a slug that no badge has.
+The award is marked as made by hand and `badge_awarded` is sent once the transaction commits. It returns `None` and changes nothing when the badge is turned off, when the person already holds the tier, or when they already hold the object for a badge earned once for each object. It raises `Badge.DoesNotExist` for a slug that no badge has.
 
 `badges.revoke(awards)` takes a queryset of awards back, and returns how many it took:
 

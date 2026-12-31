@@ -304,6 +304,23 @@ class TestAwardByHand:
 
         assert badges.award(person, row, by=staff) is not None
 
+    def test_a_badge_turned_off_returns_none_changes_nothing_and_announces_nothing(
+        self, define_badge, person, staff, django_capture_on_commit_callbacks
+    ) -> None:
+        row = define_badge("helper")
+        Badge.objects.filter(pk=row.pk).update(enabled=False)
+
+        with (
+            heard(badge_awarded) as sent,
+            django_capture_on_commit_callbacks(execute=True),
+        ):
+            given = badges.award(person, "helper", by=staff)
+
+        assert given is None
+        assert sent == []
+        assert not Award.objects.filter(user=person).exists()
+        assert Badge.objects.get(pk=row.pk).award_count == 0
+
     def test_a_tier_already_held_returns_none_changes_nothing_and_announces_nothing(
         self, define_badge, person, staff, django_capture_on_commit_callbacks
     ) -> None:

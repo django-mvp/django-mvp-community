@@ -347,3 +347,14 @@ resolve to django-activity-stream's own view and the existing route tests hold.
 **Revisit if**: django-activity-stream lets a registration say a model is not followable.
 
 **ADR:** none — a detail of the activity integration this feature adds to.
+
+## D22 — User Story 1 scenario 14 reads "any enabled badge"
+
+**Decision**: scenario 14 of User Story 1 says "Given any enabled badge", as FR-014 does.
+
+**Why**: a badge staff turned off cannot be awarded by hand or by a check, so the scenario's "any
+badge" overstated it. The wording changes nothing a person can do.
+
+**Revisit if**: a project needs to award a badge that is turned off.
+
+**ADR:** none — a wording correction.

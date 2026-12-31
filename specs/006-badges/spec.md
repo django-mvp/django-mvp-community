@@ -118,7 +118,7 @@ an award of the first tier, their progress stored, and the badge's count of peop
     **Then** `badge_revoked` is sent with it.
 13. **Given** a person who featured or hid a badge, **When** they earn a higher tier of it,
     **Then** the new tier takes the same choice.
-14. **Given** any badge, **When** a developer calls `badges.award(user, badge, by=...)`, **Then**
+14. **Given** any enabled badge, **When** a developer calls `badges.award(user, badge, by=...)`, **Then**
     the person holds it, recorded as awarded by that person; **When** they held that tier already,
     **Then** nothing changes.
 15. **Given** two badges registered with the same slug, or one with no slug, **When** the project
