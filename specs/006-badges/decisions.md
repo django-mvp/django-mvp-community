@@ -62,3 +62,68 @@ changed before the build starts.
     README's summary, *Scope & philosophy* and *Extras*, constitution Article XII, and three
     entries in CONTEXT.md. Each is quoted, with its rewrite, under "Rules this changes" in
     `spec.md`.
+
+## Taken while planning the build
+
+## D1 — A hand award is a field of its own
+
+**Decision**: `Award.by_hand` is a boolean, set when an award is made through `badges.award` or the
+admin. A check and the sweep never take back an award with it set, and `awarded_by` stays the record
+of who made it.
+
+**Why**: the specification says an award made by hand is taken back only by staff. Reading "by hand"
+off `awarded_by` would let deleting a staff member's account (which clears that field) turn their
+awards into ones a revocable badge takes back.
+
+**Revisit if**: awards can be made by something other than a person.
+
+**ADR:** none — a detail of this feature's award model, kept in `plan.md` and the model's help text.
+
+## D2 — A choice that cannot apply answers the same way every time
+
+**Decision**: a request to feature or hide a badge that does not exist, is turned off or is not held
+by the person redirects to the Badges page with one warning message and changes nothing.
+
+**Why**: answering "not found" for some and "not held" for others would let anyone test whether a
+secret badge's slug exists.
+
+**Revisit if**: secret badges are removed.
+
+**ADR:** none — covered by the specification's scenario 12 of the second story and its security
+requirement on secret badges.
+
+## D3 — The admin awards through the same path as `badges.award`
+
+**Decision**: the admin's add form asks for a person and one choice of badge and tier, and saving it
+goes through `Award.objects.grant`, so the count, the signal and `by_hand` are one implementation.
+
+**Why**: the prototype wrote the award in the admin and then announced it separately, and offered a
+badge but no tier, so a second tier could not be awarded by hand.
+
+**Revisit if**: a badge can have more tiers than a select can reasonably list.
+
+**ADR:** none — implementation detail of the admin.
+
+## D4 — `badges.award` requires who awarded it
+
+**Decision**: `badges.award(user, badge, by, obj=None, tier=1)` takes `by` as a required argument.
+
+**Why**: an award without a recorded maker would be indistinguishable from an earned one, and the
+specification says a hand award records who made it.
+
+**Revisit if**: a project needs to award on behalf of a system rather than a person.
+
+**ADR:** none — a signature choice documented on the function.
+
+## D5 — The shared components are built in the first story
+
+**Decision**: the five components for a badge's picture, a tier, one badge, a list and progress are
+built with the first story, ahead of the pages that use them.
+
+**Why**: the prototype's hand-over assigns them to the first feature, and the second to fourth
+stories draw them. The specification lists their requirement under the fourth story; their
+acceptance scenario is tested there.
+
+**Revisit if**: a second consumer of the components appears outside this package.
+
+**ADR:** none — build order only.
