@@ -237,7 +237,7 @@ The app registers `Badge`, `Award` and `Progress` with `django.contrib.admin`, s
 ### Create a badge
 
 1. Open **Badges** and choose **Add badge**.
-2. Fill in the name, which fills the slug, then the description and the icon (the name of an icon registered with `EASY_ICONS`).
+2. Fill in the name, which fills the slug, then the description and the icon (the name of an icon registered with `EASY_ICONS`). A name the site has not registered is refused with an error on the icon, and a blank icon draws the default.
 3. Set **Secret** to hide the name and description from anyone who has not earned it, and leave **Enabled** on.
 4. Save. The badge has one tier, and staff award it by hand.
 

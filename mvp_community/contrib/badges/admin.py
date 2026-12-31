@@ -1,19 +1,53 @@
 """Badges in the admin: create badges, switch them off, and award them by hand."""
 
 from django import forms
+from django.conf import settings
 from django.contrib import admin, messages
 from django.core.exceptions import ValidationError
 from django.http import HttpResponseRedirect
 from django.urls import reverse
 from django.utils.html import format_html
 from django.utils.translation import gettext_lazy as _
+from easy_icons.utils import resolve_icons
 
 from .models import Award, Badge, Progress
+
+
+class BadgeForm(forms.ModelForm):
+    """A badge made in the admin, whose icon must be one the site has registered."""
+
+    class Meta:
+        model = Badge
+        fields = "__all__"
+
+    def clean_icon(self):
+        """Refuse an icon name the site's icon settings do not list.
+
+        Returns:
+            The icon's name, which may be empty for the default icon.
+
+        Raises:
+            ValidationError: When no configured icon renderer lists the name.
+        """
+        name = self.cleaned_data["icon"]
+        if name and not any(
+            name in resolve_icons(config, renderer)
+            for renderer, config in getattr(settings, "EASY_ICONS", {}).items()
+            if isinstance(config, dict) and not renderer.isupper()
+        ):
+            raise ValidationError(
+                _("There is no icon named %(name)s in the site's icon settings."),
+                code="unknown_icon",
+                params={"name": name},
+            )
+        return name
 
 
 @admin.register(Badge)
 class BadgeAdmin(admin.ModelAdmin):
     """Badges made here are written here; a badge from the code is only switched."""
+
+    form = BadgeForm
 
     list_display = [
         "display_name",

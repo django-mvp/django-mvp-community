@@ -70,6 +70,44 @@ class TestBadgeAdmin:
         assert badge.enabled
         assert badge.award_count == 0
 
+    def test_an_icon_the_site_has_not_registered_is_refused_and_nothing_is_stored(
+        self, client, staff
+    ) -> None:
+        response = client.post(
+            url("badge_add"),
+            {"name": "Odd", "slug": "odd", "icon": "no-such-icon", "enabled": "on"},
+        )
+
+        assert response.status_code == 200
+        errors = response.context["adminform"].form.errors.as_data()
+        assert [error.code for error in errors["icon"]] == ["unknown_icon"]
+        assert not Badge.objects.filter(slug="odd").exists()
+
+    def test_the_same_icon_is_refused_when_a_badge_is_changed(
+        self, client, staff
+    ) -> None:
+        saved = BadgeFactory(icon="star")
+
+        response = client.post(
+            url("badge_change", saved.pk),
+            {"name": "Odd", "slug": saved.slug, "icon": "no-such-icon"},
+        )
+
+        assert response.status_code == 200
+        saved.refresh_from_db()
+        assert saved.icon == "star"
+
+    def test_a_badge_with_no_icon_is_accepted_and_draws_the_default(
+        self, client, staff
+    ) -> None:
+        response = client.post(
+            url("badge_add"),
+            {"name": "Plain", "slug": "plain", "icon": "", "enabled": "on"},
+        )
+
+        assert response.status_code == 302
+        assert Badge.objects.get(slug="plain").display_icon == "badges"
+
     def test_the_slug_is_filled_from_the_name_of_a_new_badge_only(
         self, client, staff
     ) -> None:
