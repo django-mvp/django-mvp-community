@@ -431,6 +431,31 @@ class TestWatchedModels:
 
         assert callbacks == []
 
+    def test_a_saved_object_checks_only_the_badges_that_watch_its_model(
+        self, watcher, person, django_capture_on_commit_callbacks
+    ) -> None:
+        watching = watcher()
+        elsewhere = watcher("poster", watches={Post: "author"})
+        post = PostFactory()
+
+        with django_capture_on_commit_callbacks(execute=True):
+            CommentFactory(author=person, post=post)
+
+        assert watching == [person.pk]
+        assert elsewhere == []
+
+    def test_a_save_made_while_loading_a_fixture_checks_nobody(
+        self, watcher, person, django_capture_on_commit_callbacks
+    ) -> None:
+        measured = watcher()
+        comment = CommentFactory.build(author=person, post=PostFactory())
+
+        with django_capture_on_commit_callbacks(execute=True) as callbacks:
+            comment.save_base(raw=True)
+
+        assert callbacks == []
+        assert measured == []
+
     def test_a_person_is_checked_at_most_once_for_each_saved_object(
         self, watcher, person, django_capture_on_commit_callbacks
     ) -> None:

@@ -150,6 +150,18 @@ class TestGrant:
 
         assert (award.featured, award.hidden) == (True, False)
 
+    def test_a_new_tier_never_takes_the_choice_made_for_another_badge(
+        self, badge, person
+    ) -> None:
+        other = BadgeFactory()
+        AwardFactory(user=person, badge=other, tier=1, featured=True, hidden=True)
+
+        award = Award.objects.grant(person, badge, tier=1)
+
+        assert (award.featured, award.hidden) == (False, False)
+        badge.refresh_from_db()
+        assert badge.award_count == 1
+
     def test_a_first_award_is_neither_featured_nor_hidden(self, badge, person) -> None:
         award = Award.objects.grant(person, badge)
 

@@ -173,6 +173,36 @@ class TestBadgesSweep:
             sweep(verbosity=1).splitlines()
         )
 
+    def test_each_chunk_is_reported_with_what_it_added_and_took_back(
+        self, define_badge, person
+    ) -> None:
+        row = define_badge("talker", tiers=[1], measure=commented, revocable=True)
+        Award.objects.grant(person, row)
+        CommentFactory.create_batch(2, author=UserFactory(password=None))
+        reported = []
+
+        BadgeChecker().sweep(
+            on_chunk=lambda size, done: reported.append(
+                (len(done.awarded), done.revoked)
+            )
+        )
+
+        assert reported == [(1, 1)]
+
+    def test_a_sweep_on_counts_that_are_right_writes_no_count(self, talkers) -> None:
+        sweep()
+
+        with CaptureQueriesContext(connection) as second:
+            sweep()
+
+        table = Badge._meta.db_table
+        writes = [
+            q["sql"]
+            for q in second.captured_queries
+            if q["sql"].startswith("UPDATE") and table in q["sql"]
+        ]
+        assert writes == []
+
     def test_the_queries_for_a_chunk_do_not_grow_with_the_people_in_it(
         self, define_badge
     ) -> None:
