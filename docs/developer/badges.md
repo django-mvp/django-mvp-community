@@ -230,6 +230,138 @@ It returns how many awards it took back.
 
 `Award.objects.shown()` returns the awards of enabled badges that the person has not hidden.
 
+## Listen for badges earned and taken back
+
+`badge_awarded` and `badge_revoked` are in `mvp_community.contrib.badges.signals`. Both send the `award`, and `badge_awarded` also sends `backfill`, true when [the sweep](#award-what-people-reached-before-a-badge-existed) found the award rather than the person earning it just now:
+
+```python
+from django.dispatch import receiver
+
+from mvp_community.contrib.badges.signals import badge_awarded
+
+
+@receiver(badge_awarded)
+def welcome(sender, award, backfill, **kwargs):
+    if not backfill:
+        print(f"{award.user} earned {award.badge}")
+```
+
+`badge_awarded` is sent once the transaction that made the award commits, so a receiver never hears of an award that was rolled back. `badge_revoked` is sent for each award `revoke()` deletes, and the award it carries still has its user and badge.
+
+## Read a person's badges
+
+`PersonBadges(user)` in `mvp_community.contrib.badges.people` gathers what the pages show about one person. It runs the same number of queries however many badges, awards and objects there are, and none for someone who is not saved, such as an anonymous visitor, who gets empty results:
+
+```python
+from mvp_community.contrib.badges.people import PersonBadges
+
+people = PersonBadges(user)
+for entry in people.earned:
+    print(entry.badge, entry.tier, entry.times)
+```
+
+| Attribute | What it returns |
+| --- | --- |
+| `earned` | One `EarnedBadge` for each enabled badge the person holds, newest first. |
+| `featured(viewer)` | The earned badges the person features and has not hidden. A secret badge is left out unless `viewer` is the person or holds that badge. It asks the database about the viewer only when a featured badge is secret. |
+| `featured_limit` | How many badges the person can feature, from the `featured_limit` setting. |
+| `can_feature_more` | Whether the person features fewer badges than the limit. |
+| `in_progress` | One `BadgeInProgress` for each enabled badge the person has progress on and holds no tier of, closest to its first tier first. Secret badges and badges earned once for each object are left out. |
+| `top_tiers` | The person's highest tier of each enabled badge they hold, as a dictionary from the badge's primary key to a tier. It reads the awards on its own, so it does not load what `earned` loads. |
+
+An `EarnedBadge` has these attributes:
+
+| Attribute | What it is |
+| --- | --- |
+| `badge` | The `Badge`. |
+| `awards` | Every award of it the person holds. |
+| `tier` | The highest tier held, as a tier. |
+| `earned_at` | When that tier was earned. |
+| `value` | The number the badge last measured, or `None`. |
+| `next_tier` | The next tier to reach. `None` at the top tier, and for a badge earned once for each object. |
+| `featured` | True when any award of the badge is featured. |
+| `hidden` | True when every award of the badge is hidden. |
+| `times` | How many times a badge earned once for each object was earned, counting awards made by hand. 1 for any other badge. |
+| `earned_for` | What a badge earned once for each object was earned for, newest first. |
+| `awarded_by` | Who awarded the highest tier by hand, or `None`. |
+
+A `BadgeInProgress` has `badge`, `value` and `next_tier`, the badge's first tier.
+
+## Register the icons badges draw
+
+Badges draw icons by name, so register each one in your `EASY_ICONS` setting. A badge's own icon is the name you give its `icon` attribute, and `badges` is drawn when it has none:
+
+| Name | What it stands for |
+| --- | --- |
+| `badges` | A badge that has no icon of its own. |
+| `badges.secret` | A secret badge the person has not earned, in place of its icon. |
+| `badges.featured` | A badge the person features on their profile. |
+| `badges.unfeature` | Stopping featuring a badge. |
+| `badges.hidden` | A badge the person keeps off their profile. |
+| `badges.show` | Showing a hidden badge on the profile again. |
+| `badges.earned` | A badge the person has earned. |
+
+```python
+EASY_ICONS = {
+    "default": {
+        # ...
+        "icons": {
+            "badges": "bi bi-award",
+            "badges.secret": "bi bi-lock-fill",
+            "badges.featured": "bi bi-star-fill",
+            "badges.unfeature": "bi bi-star",
+            "badges.hidden": "bi bi-eye-slash",
+            "badges.show": "bi bi-eye",
+            "badges.earned": "bi bi-check2-circle",
+        },
+    },
+}
+```
+
+## Show badges in your own templates
+
+Five Cotton components draw a badge. Each is one template, so you replace one by putting a template of the same name in your own `templates/cotton/mvp_community/badges/` directory. Every tier is drawn with its name, so a tier is never told apart by colour alone.
+
+Pass lists and objects with a leading colon, as `:badge="badge"`, so the component receives the object and not text.
+
+| Component | What it draws |
+| --- | --- |
+| `<c-mvp_community.badges.medal>` | A badge's icon in a hexagon. It is decoration, hidden from assistive technology, so put the badge's name beside it. |
+| `<c-mvp_community.badges.tier>` | A tier as a small label with its name. |
+| `<c-mvp_community.badges.badge>` | One badge on one line: its medal, its name, and its tier when the badge has more than one. |
+| `<c-mvp_community.badges.list>` | A row of badges that wraps onto as many lines as it needs. It draws nothing for an empty list. |
+| `<c-mvp_community.badges.progress>` | How far a person is towards a tier: a bar, and the numbers as text. |
+
+The attributes of each:
+
+| Component | Attribute | What it does |
+| --- | --- | --- |
+| `medal` | `icon` | The icon's name. Defaults to `badges`. |
+| `medal` | `variant` | The colour of the tier, a daisyUI colour such as `warning`. Defaults to `primary`. |
+| `medal` | `earned` | Draws the medal in the tier's colour. Without it the medal is grey. |
+| `medal` | `locked` | Draws the `badges.secret` icon in place of the badge's own. |
+| `medal` | `size` | `sm` beside a line of text, or `md` (the default). |
+| `tier` | `tier` | The tier, from a badge's `tiers` or an `EarnedBadge`'s `tier`. The component draws nothing without one. |
+| `tier` | `threshold` | Adds the number the tier takes after its name. |
+| `tier` | `outline` | Draws the label as an outline, for a tier not yet reached. |
+| `badge` | `badge` | The `Badge`. |
+| `badge` | `tier` | The tier held. It is drawn only when the badge has more than one tier. |
+| `badge` | `times` | How many times the badge was earned. Shown when above 1. |
+| `list` | `entries` | A person's `earned` or `featured(viewer)`. |
+| `progress` | `tier` | The tier being worked towards. The component draws nothing without one. |
+| `progress` | `value` | Where the person is. The bar stops at the tier's threshold and the text keeps the real number. |
+
+For example, a profile can list what a person has earned and how far they are from the next badge:
+
+```django
+<c-mvp_community.badges.list :entries="badges.earned" />
+{% for item in badges.in_progress %}
+  <c-mvp_community.badges.progress :tier="item.next_tier" :value="item.value" />
+{% endfor %}
+```
+
+Put the person's `PersonBadges` in the view's context as `badges`.
+
 ## What is stored
 
 | Model | One row is |

@@ -11,7 +11,7 @@
 [![License](https://img.shields.io/github/license/django-mvp/django-mvp-community)](https://github.com/django-mvp/django-mvp-community/blob/main/LICENSE)
 [![Ruff](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/ruff/main/assets/badge/v2.json)](https://github.com/astral-sh/ruff)
 
-Notifications, mail and activity pages for django-mvp projects, built on established Django packages
+Notifications, mail, activity and badges pages for django-mvp projects, built on established Django packages where one exists
 
 <!--
   The README is this package's charter, and it is read in two places: on the
@@ -44,12 +44,14 @@ Notifications, mail and activity pages for django-mvp projects, built on establi
 
 django-mvp-community gives a django-mvp project the pages and components for
 keeping people in touch with the site and with each other: notifications and
-their preferences, push and reminders, email, and activity feeds. Each is built
-on an established Django package, and this package supplies what those packages
-leave to you: templates that match the rest of the application, menu entries,
-Account Center pages, settings, and the few lines of wiring that connect one
-package to another. Each feature is an optional extra, installed only when a
-project wants it.
+their preferences, push and reminders, email, activity feeds, and badges. Each
+is built on an established Django package where a maintained one exists, and
+this package supplies what those packages leave to you: templates that match
+the rest of the application, menu entries, Account Center pages, settings, and
+the few lines of wiring that connect one package to another. Badges, which no
+maintained package provides, are an app of the package's own, with its own
+models. Each feature is an optional extra, installed only when a project wants
+it.
 
 What it deliberately is not:
 
@@ -101,7 +103,7 @@ Each feature is an extra, installed by naming it:
 pip install "django-mvp-community[notifications]"
 ```
 
-The extras are `notifications`, `push`, `mail`, `activity` and `sharecards`. An extra
+The extras are `notifications`, `push`, `mail`, `activity`, `badges` and `sharecards`. An extra
 brings the packages its feature is built on, and the base install depends on
 Django and django-mvp alone. Importing `mvp_community` never imports a package
 that belongs to an extra, so a project carries nothing for a feature it does
@@ -110,6 +112,8 @@ not use.
 Code that needs an extra's packages lives in that extra's integration module,
 `mvp_community.integrations.<extra>`, and nowhere else in the package. A
 project switches an extra on by installing it and importing from that module.
+The `badges` extra is switched on by adding `mvp_community.contrib.badges` to
+`INSTALLED_APPS`.
 
 The `notifications` extra is built and documented in
 [Notifications](https://github.com/django-mvp/django-mvp-community/blob/main/docs/developer/notifications.md):
@@ -127,6 +131,13 @@ The `activity` extra is built and documented in
 [Activity](https://github.com/django-mvp/django-mvp-community/blob/main/docs/developer/activity.md):
 a feed view you mount where you like, a following page in the Account Center,
 and components for recent activity, a follow control and a followers list.
+
+The `badges` extra is built and documented in
+[Badges](https://github.com/django-mvp/django-mvp-community/blob/main/docs/developer/badges.md):
+badges a person earns, defined in code with tiers and progress, awarded by
+checks, by a sweep or by hand, and drawn by components you place in your own
+templates. It is an app with its own models, so a project that does not add it
+gets no badge tables.
 
 The `mail` extra is configured and documented in
 [Mail](https://github.com/django-mvp/django-mvp-community/blob/main/docs/developer/mail.md):
@@ -174,6 +185,14 @@ naming what replaces it.
   a feature of a package this size, and the list is what makes an addition to
   it a deliberate decision rather than a side effect.
 -->
+
+- **Badges**: the app `mvp_community.contrib.badges` and its `badges` module
+  (`BadgeDefinition`, `Tier`, `register`, `check`, `award` and `revoke`), the
+  `badge_awarded` and `badge_revoked` signals, `PersonBadges`, the
+  `MVP_COMMUNITY_BADGES` setting, the `badges_sweep` command, and the
+  components `<c-mvp_community.badges.medal>`, `tier`, `badge`, `list` and
+  `progress`. They are described in
+  [Badges](https://github.com/django-mvp/django-mvp-community/blob/main/docs/developer/badges.md).
 
 ## Contributing
 

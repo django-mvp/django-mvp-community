@@ -165,7 +165,8 @@ own, except acting on a notification where it was delivered, such as marking it
 read from its push, and a feature that no maintained package provides. A
 feature may own models and migrations when no maintained package provides it,
 and only then; the models it owns follow Article IX. Everything else has no
-models and no migrations. It does not decide who is notified, when, or how: the
+models and no migrations. It does not decide who is notified, when, or how,
+except that the badges app tells a person about a badge they earned: the
 packages each extra is built on do. When a feature needs behaviour that no
 package provides, the first answer is a different package, and writing it here
 is the last.
@@ -238,4 +239,4 @@ Read at planning and at review; applies to every change.
 
 ---
 
-**Version**: 2.2.0 | **Ratified**: 2026-11-04 | **Last Amended**: 2026-12-11
+**Version**: 2.3.0 | **Ratified**: 2026-11-04 | **Last Amended**: 2026-12-31
