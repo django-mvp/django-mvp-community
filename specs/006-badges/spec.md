@@ -61,6 +61,8 @@ badge sends a "Badge earned" notification that people can turn off and adds an a
 
 ### User Story 1 - A developer defines badges in code, and people earn them (Priority: P1)
 
+Issue: https://github.com/django-mvp/django-mvp-community/issues/97
+
 A developer installs the badges app and writes a badge as a class in one of the project's apps'
 `badges.py`: a slug, a name, a description, an icon, its tiers, and a `measure(user)` that returns
 the number the tiers are checked against. The project calls `badges.check(user)` wherever
@@ -132,6 +134,8 @@ an award of the first tier, their progress stored, and the badge's count of peop
 
 ### User Story 2 - A person sees their badges and chooses which show on their profile (Priority: P1)
 
+Issue: https://github.com/django-mvp/django-mvp-community/issues/98
+
 A signed-in person opens Badges in the Account Center. They see every badge they have earned with
 its highest tier, when they earned it, who awarded it when it was awarded by hand, what they
 earned it for when it is earned once per object, and how close they are to its next tier. Below
@@ -193,6 +197,8 @@ other, and find the choices stored.
 
 ### User Story 3 - Anyone browses every badge and how many people earned it (Priority: P2)
 
+Issue: https://github.com/django-mvp/django-mvp-community/issues/99
+
 A developer mounts the page of every badge at an address of their choosing. Anyone who opens it,
 signed in or not, sees every enabled badge with its tiers and thresholds and how many people have
 earned it, most earned first. A signed-in person also sees which tier they hold of each. A secret
@@ -235,6 +241,8 @@ secret badge you do not hold shown without its name.
 
 ### User Story 4 - A developer shows a person's featured badges on the project's profile page (Priority: P2)
 
+Issue: https://github.com/django-mvp/django-mvp-community/issues/100
+
 A developer places one component on the project's own profile page, giving it the person whose
 profile it is. Visitors see the badges that person features, each with its tier. On their own
 profile, a person who has earned badges but features none gets a link to choose some.
@@ -266,6 +274,8 @@ else.
 ---
 
 ### User Story 5 - Staff create badges and award or take them back by hand in the admin (Priority: P2)
+
+Issue: https://github.com/django-mvp/django-mvp-community/issues/101
 
 A staff member creates a badge in the admin with a name, a description and an icon, and awards it
 by hand to a person, recorded as awarded by them. They can award a badge defined in code by hand
@@ -314,6 +324,8 @@ Badges page as awarded by you, delete the award and find it gone and the count b
 ---
 
 ### User Story 6 - A person is told when they earn a badge (Priority: P2)
+
+Issue: https://github.com/django-mvp/django-mvp-community/issues/102
 
 When the notifications feature is installed, a person who earns a badge gets a "Badge earned"
 notification, a type they can turn off on their notification preferences page like any other.
