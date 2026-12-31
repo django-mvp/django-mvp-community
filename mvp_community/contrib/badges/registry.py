@@ -37,7 +37,7 @@ class BadgeRegistry:
         return cls
 
     def check_fits(self, cls: type[BadgeDefinition]) -> None:
-        """Check a badge's slug, name, description and icon fit the row that stores them.
+        """Check a badge's slug, name, description and icon fit their columns.
 
         A lazy name is measured as its text in the source language.
 

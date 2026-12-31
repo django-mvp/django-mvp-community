@@ -74,6 +74,19 @@ from django.contrib.auth.models import Group
 registry.register(get_user_model(), Group)
 ```
 
+### Keep a registered model from being followed
+
+Registering a model lets anyone signed in follow any object of it by its number, through the follow routes. When a model is registered only so an entry can name it, and its objects are not for everyone to see, add it to `NotFollowable` in `mvp_community.integrations.activity.followable`, in the same module that registers it:
+
+```python
+from mvp_community.integrations.activity.followable import NotFollowable
+
+registry.register(Invoice)
+NotFollowable.add(Invoice)
+```
+
+The four follow routes (`FollowRoutePattern` builds them from django-activity-stream's own) then match no address for that model, so they answer "not found", and so does the follow control. Entries that name an object of the model are recorded and shown as before. The badges app does this for `Badge`.
+
 ## Record activity
 
 Record each thing that happens with django-activity-stream's `action.send`:
