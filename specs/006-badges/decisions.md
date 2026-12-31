@@ -245,3 +245,44 @@ defines its own badges would otherwise see them, and one that counts rows would 
 **Revisit if**: a test needs the demo's rows.
 
 **ADR:** none — test setup.
+
+## D15 — The demo gains three badges to work towards, and regular.user writes a hundred posts
+
+**Decision**: `demo/badges.py` defines "Well connected" (follow 5), "Well discussed" (25 comments on
+your posts) and "Thread starter" (comments from 10 different people). `seed_badges` leaves
+regular.user part of the way to each, with no tier earned, and gives them a hundred posts so the
+Writer badge is held at Bronze, Silver and Gold.
+
+**Why**: the Badges page lists badges that are started and not earned, and the demo's four other
+badges were all earned or secret, so that section had nothing to draw. Gold of Writer needs a hundred
+posts.
+
+**Revisit if**: the demo's badges move or the Writer tiers change.
+
+**ADR:** none — demo content.
+
+## D16 — The seed's people
+
+**Decision**: after `seed_badges` on a fresh database, regular.user@example.com is person 1 and
+regular.user2@example.com is person 40, and both `/people/1/` and `/people/40/` answer. The seed
+makes the second person after `seed_activity` has made the others, so it comes last, and finds the
+accounts by address rather than by number.
+
+**Why**: the look check opens the person pages by number, and `seed_activity` fixes everyone before
+them.
+
+**Revisit if**: `seed_demo` or `seed_activity` add accounts.
+
+**ADR:** none — demo content.
+
+## D17 — A person saved as the request user is checked after a watched model changes
+
+**Decision**: `check_people` reads the user model from `get_user_model()` instead of the type of the
+first person it was given.
+
+**Why**: a view that saves `Post(author=request.user)` hands the check a lazy wrapper around the
+person, whose type has no manager, so the check raised after the commit. The Posts page found it.
+
+**Revisit if**: a project's badges watch a model whose path does not end at the user model.
+
+**ADR:** none — a defect fix.
