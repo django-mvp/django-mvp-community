@@ -7,7 +7,7 @@ from .registry import registry
 
 
 class BadgeChecker:
-    """Measures people against the badges defined in code, and awards what they reached."""
+    """Keeps the stored badges in step with the badges defined in code."""
 
     def sync(self) -> dict[str, Badge]:
         """Give every badge defined in code its row, and keep the row in step.

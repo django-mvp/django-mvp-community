@@ -81,7 +81,9 @@ class TestDiscovery:
             package.mkdir()
             (package / "__init__.py").write_text("")
             body = "\n".join(
-                f'@badges.register\nclass B{n}(badges.BadgeDefinition):\n    slug = "{s}"\n'
+                f"@badges.register\n"
+                f"class B{n}(badges.BadgeDefinition):\n"
+                f'    slug = "{s}"\n'
                 for n, s in enumerate(slugs)
             )
             (package / "badges.py").write_text(
