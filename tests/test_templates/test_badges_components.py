@@ -268,6 +268,18 @@ class TestProgress:
         assert [tag.text.strip() for tag in several.having_class("badge")] == ["Gold"]
         assert single.having_class("badge") == []
 
+    def test_the_progress_element_has_an_accessible_name_with_the_value_and_threshold(
+        self, render, ladder
+    ) -> None:
+        gold = ladder.tier(3)
+
+        page = Page(render(f'<{PREFIX}.progress :tier="tier" :value="7" />', tier=gold))
+
+        (bar,) = page.find("progress")
+        label = bar.attrs.get("aria-label", "")
+        assert "7" in label
+        assert str(gold.threshold) in label
+
     def test_it_draws_nothing_without_a_tier(self, render) -> None:
         assert render(f'<{PREFIX}.progress :value="2" />').strip() == ""
 
