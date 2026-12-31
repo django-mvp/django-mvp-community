@@ -212,6 +212,10 @@ class AwardAdmin(admin.ModelAdmin):
     list_select_related = ["user", "badge", "awarded_by"]
     autocomplete_fields = ["user"]
 
+    def get_queryset(self, request):
+        """Fetch what each award was earned for with one query for each type."""
+        return super().get_queryset(request).prefetch_related("earned_for")
+
     @admin.display(description=_("tier"))
     def tier_label(self, obj):
         """Return the tier's name, or a dash for a badge with one tier."""

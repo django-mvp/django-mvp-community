@@ -5,14 +5,16 @@ from contextlib import contextmanager
 import pytest
 from django.contrib import admin
 from django.contrib.admin.models import LogEntry
+from django.db import connection
 from django.test import RequestFactory
+from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 
 from mvp_community.contrib import badges
 from mvp_community.contrib.badges.admin import BadgeAdmin, ProgressAdmin
 from mvp_community.contrib.badges.models import Award, AwardQuerySet, Badge, Progress
 from mvp_community.contrib.badges.signals import badge_awarded, badge_revoked
-from tests.factories import AwardFactory, BadgeFactory, UserFactory
+from tests.factories import AwardFactory, BadgeFactory, GroupFactory, UserFactory
 
 
 @contextmanager
@@ -252,6 +254,23 @@ def add_award(client, person, badge, tier=1):
 
 
 class TestAwardAdmin:
+    def test_the_list_asks_as_many_questions_for_three_awards_as_for_thirty(
+        self, client, staff, person, define_badge
+    ) -> None:
+        each = define_badge("each", per_object=True)
+
+        def queries_with(total: int) -> int:
+            while Award.objects.count() < total:
+                Award.objects.grant(person, each, obj=GroupFactory())
+            with CaptureQueriesContext(connection) as queries:
+                assert client.get(url("award_changelist")).status_code == 200
+            return len(queries)
+
+        # The first page drawn fills Django's content type cache.
+        queries_with(3)
+
+        assert queries_with(3) == queries_with(30)
+
     def test_staff_award_a_badge_made_in_the_admin(
         self, client, staff, person, django_capture_on_commit_callbacks
     ) -> None:
