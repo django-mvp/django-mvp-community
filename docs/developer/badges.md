@@ -89,6 +89,8 @@ result.awarded  # the awards made by this check
 result.revoked  # how many awards it took back
 ```
 
+`check` returns a `CheckResult` with those two attributes. `BadgeChecker().check_many(users)` in `mvp_community.contrib.badges.checker` checks a group of people at once, reading their awards and progress in two queries.
+
 - A person who jumps from 0 to 120 on a badge with tiers at 1, 10 and 100 is given all three tiers, each as its own award. Checking again adds nothing and announces nothing.
 - A number below 0 counts as 0.
 - Pass `slugs=["commenter"]` to check only the badges you name.
