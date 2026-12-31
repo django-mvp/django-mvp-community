@@ -62,6 +62,7 @@ A `BadgeDefinition` has these attributes:
 | `tiers` | The levels of the badge: a list of numbers, `Tier` objects, or both. Defaults to one tier at 1. |
 | `secret` | `True` hides the name and description from anyone who has not earned the badge. |
 | `revocable` | `True` lets a check take back a tier the person no longer reaches. Defaults to `False`, so a person keeps what they earned. |
+| `watches` | The models whose saves and deletes re-check the badge, each with the path to the person it is about. See [Check a person when something changes](#check-a-person-when-something-changes). |
 | `per_object` | `True` makes the badge earned once for each object, such as each popular post. See [Earn a badge once for each object](#earn-a-badge-once-for-each-object). |
 
 `measure(user)` returns the number the tiers are compared with, such as the comments a person has written.
@@ -97,10 +98,53 @@ result.revoked  # how many awards it took back
 - A badge keeps its tiers when the number falls. A badge with `revocable = True` takes back the tiers the person no longer reaches, sends `badge_revoked` for each, and recounts the badge.
 - An award made by hand is never taken back by a check, even on a revocable badge. A tier a person holds by hand that the number later reaches is not awarded a second time, and stays an award by hand.
 - A badge staff turned off is neither awarded nor taken back, and its awards are kept.
-- A badge added to your code has no row until the next `migrate`, and a check skips it until then.
+- A badge added to your code has no row until the next `migrate` or [sweep](#award-what-people-reached-before-a-badge-existed), and a check skips it until then.
 - Someone who is not saved, or not signed in, gets an empty result and nothing is stored.
 
 A check stores progress only when the number changed. A person with no progress row is at 0.
+
+## Check a person when something changes
+
+Set `watches` to a dictionary from a model to the path that leads from an object of that model to the person it is about. The package then checks that person after the object is saved or deleted, so you do not call `badges.check` yourself:
+
+```python
+@badges.register
+class Commenter(badges.BadgeDefinition):
+    slug = "commenter"
+    tiers = [1, 10, 100]
+    watches = {Comment: "author"}
+
+    def measure(self, user):
+        return Comment.objects.filter(author=user).count()
+```
+
+A path crosses relations with double underscores. `{Comment: "post__author"}` checks the author of the post a comment is on.
+
+- The check runs once the transaction commits. A change that is rolled back checks nobody.
+- A delete checks the person too, so a revocable badge takes back what the person no longer reaches.
+- A path that ends at `None` checks nobody.
+- Each person is checked against the badges that watch the model and lead to them, and no others.
+- A model that no badge watches costs nothing: the package does no queries for it.
+- Two watched objects saved in one transaction check their person once for each object, not once in all.
+- A change made with `QuerySet.update()` or `bulk_create()` sends no signal, so nothing is checked. Run the sweep, or call `badges.check`, after one.
+
+## Award what people reached before a badge existed
+
+Run the sweep after you add a badge whose measure people already meet:
+
+```bash
+python manage.py badges_sweep
+```
+
+It makes the row of every badge defined in code, checks every person against every badge 500 people at a time, and prints how many awards it added and took back. A line for each chunk appears with `-v 2`.
+
+- Awards the sweep adds send `badge_awarded` with `backfill` set to true, so a receiver can stay quiet about badges earned long ago.
+- A revocable badge takes back the awards its measure no longer supports, other than awards made by hand.
+- A badge staff turned off is neither awarded nor taken back.
+- Every badge's `award_count` is recounted, so the sweep also repairs a count that is wrong.
+- A second run adds and takes back nothing, and changes no count or progress.
+
+`BadgeChecker().sweep(chunk_size=500, on_chunk=None)` in `mvp_community.contrib.badges.checker` does the same from code and returns a `CheckResult`. The optional `on_chunk` is called after each chunk with the number of people in it and that chunk's `CheckResult`.
 
 ## Earn a badge once for each object
 
@@ -198,7 +242,7 @@ It returns how many awards it took back.
 
 ## Keep the stored badges in step with the code
 
-After every `migrate`, the package stores a `Badge` row for each badge defined in code, and updates a row's name, description, icon and secret setting where the code differs. It never changes `enabled`, which staff control. A badge you add to your code gets its row at the next `migrate`. The `BadgeChecker` class does this work, and `BadgeChecker().sync()` runs it on demand:
+After every `migrate`, the package stores a `Badge` row for each badge defined in code, and updates a row's name, description, icon and secret setting where the code differs. It never changes `enabled`, which staff control. A badge you add to your code gets its row at the next `migrate` or `badges_sweep`. The `BadgeChecker` class does this work, and `BadgeChecker().sync()` runs it on demand:
 
 ```python
 from mvp_community.contrib.badges.checker import BadgeChecker

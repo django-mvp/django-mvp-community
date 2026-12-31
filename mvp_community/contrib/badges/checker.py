@@ -3,11 +3,13 @@
 from __future__ import annotations
 
 from collections import defaultdict
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
+from itertools import batched
 
+from django.contrib.auth import get_user_model
 from django.contrib.contenttypes.models import ContentType
-from django.db.models import Model, Q
+from django.db.models import Count, Model, Q
 
 from .definitions import BadgeDefinition
 from .models import Award, Badge, Progress
@@ -55,6 +57,44 @@ class BadgeChecker:
                 row.save(update_fields=changed)
             rows[definition.slug] = row
         return rows
+
+    def sweep(
+        self,
+        chunk_size: int = 500,
+        on_chunk: Callable[[int, CheckResult], None] | None = None,
+    ) -> CheckResult:
+        """Check everyone against every badge, then recount every badge.
+
+        The rows are made first, so a badge added to the code is checked too.
+        Awards the sweep adds are announced as found by the sweep. A second run
+        adds and takes back nothing, and changes no count or progress.
+
+        Args:
+            chunk_size: How many people are read and checked together.
+            on_chunk: Called after each chunk with its size and what the chunk
+                added and took back.
+
+        Returns:
+            The awards made and the number taken back, over everyone.
+        """
+        self.sync()
+        total = CheckResult()
+        people = get_user_model()._default_manager.order_by("pk").iterator(chunk_size)
+        for chunk in batched(people, chunk_size):
+            done = self.check_many(chunk, backfill=True)
+            total.awarded.extend(done.awarded)
+            total.revoked += done.revoked
+            if on_chunk:
+                on_chunk(len(chunk), done)
+        self.recount()
+        return total
+
+    def recount(self) -> None:
+        """Store how many people hold each badge, changing only the counts that differ."""
+        badges = Badge.objects.annotate(people=Count("awards__user", distinct=True))
+        for badge in badges:
+            if badge.award_count != badge.people:
+                Badge.objects.filter(pk=badge.pk).update(award_count=badge.people)
 
     def check(
         self,
