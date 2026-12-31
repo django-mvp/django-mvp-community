@@ -335,8 +335,8 @@ The routes are in the namespace `mvp_community_badges`:
 
 | Route | Address | What it does |
 | --- | --- | --- |
-| `mvp_community_badges:mine` | `account/badges/` | The Badges page. A person who is not signed in is sent to sign in. |
-| `mvp_community_badges:choice` | `account/badges/<slug>/<feature or hide>/` | Features a badge on the person's profile, or hides it. It accepts POST only. |
+| `mvp_community_badges:mine` | `account/badges/` | The Badges page, drawn by `AccountBadgesView`. A person who is not signed in is sent to sign in. |
+| `mvp_community_badges:choice` | `account/badges/<slug>/<feature or hide>/` | Features a badge on the person's profile, or hides it, in `AwardChoiceView`. It accepts POST only. |
 
 The Badges page lists each badge the person has earned, newest first, with its highest tier and when it was earned. A badge awarded by hand says who awarded it. A badge earned once for each object says how many times and for which objects, each one a link when the object has a `get_absolute_url`. A badge with a next tier shows the person's number and the tier's threshold. Below those, the badges the person has started on but not earned are listed, closest first. A secret badge and a badge earned once for each object are never listed as in progress, and a badge that staff have turned off is not listed anywhere on the page. A person with nothing earned and nothing in progress sees a page that says so.
 
