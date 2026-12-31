@@ -45,9 +45,11 @@ badge sends a "Badge earned" notification that people can turn off and adds an a
 - Q: What happens to a person's awards when staff turn a badge off? → A: They are kept and shown
   nowhere, and the badge is no longer checked, awarded or taken back.
   Turning it on again shows them again and checks it again.
-- Q: Can staff award a badge defined in code by hand in the admin? → A: No. A badge defined in code
-  is earned by its measure alone, and in the admin it can only be turned on or off. Staff award
-  by hand the badges they created in the admin. A developer can still award any badge from code.
+- Q: Can staff award a badge defined in code by hand in the admin? → A: Yes. Staff can award any
+  enabled badge by hand, choosing the tier when it has more than one. Its definition still comes
+  from the code and cannot be changed in the admin, where it can only be turned on or off.
+- Q: Can a check or the sweep take back an award made by hand? → A: No. An award made by hand is
+  taken back only by staff, even on a revocable badge whose measure no longer reaches it.
 - Q: Is a person notified when they earn a secret badge? → A: Yes. The notification reaches only
   them, so it reveals nothing. A secret badge never adds an activity entry, which other people can
   see.
@@ -102,7 +104,7 @@ an award of the first tier, their progress stored, and the badge's count of peop
 10. **Given** a revocable badge and a person whose measure falls below a tier they hold, or a
     per-object badge that no longer returns an object they were awarded for, **When** it is
     checked or swept, **Then** that award is taken back, `badge_revoked` is sent for it, and the
-    badge's count of people is updated.
+    badge's count of people is updated, unless the award was made by hand, which is kept.
 11. **Given** people who met a badge before it was defined, **When** `manage.py badges_sweep`
     runs, **Then** each is awarded what they reached, `badge_awarded` is sent for each award marked
     as found by the sweep, every badge's count of people is recounted, and the command reports how
@@ -112,9 +114,9 @@ an award of the first tier, their progress stored, and the badge's count of peop
     **Then** `badge_revoked` is sent with it.
 13. **Given** a person who featured or hid a badge, **When** they earn a higher tier of it,
     **Then** the new tier takes the same choice.
-14. **Given** a badge created in the admin, **When** a developer calls `badges.award(user, badge,
-    by=...)`, **Then** the person holds it, recorded as awarded by that person; **When** they held
-    it already, **Then** nothing changes.
+14. **Given** any badge, **When** a developer calls `badges.award(user, badge, by=...)`, **Then**
+    the person holds it, recorded as awarded by that person; **When** they held that tier already,
+    **Then** nothing changes.
 15. **Given** two badges registered with the same slug, or one with no slug, **When** the project
     starts, **Then** it fails with an error naming the problem.
 16. **Given** a badge staff turned off, **When** a check or sweep runs, **Then** it is neither
@@ -266,8 +268,9 @@ else.
 ### User Story 5 - Staff create badges and award or take them back by hand in the admin (Priority: P2)
 
 A staff member creates a badge in the admin with a name, a description and an icon, and awards it
-by hand to a person, recorded as awarded by them. They take back any award by deleting it. Badges
-defined in code show in the admin too, where they can be turned on or off and nothing else.
+by hand to a person, recorded as awarded by them. They can award a badge defined in code by hand
+too, and take back any award by deleting it. A badge defined in code keeps its definition from the
+code: in the admin it can be turned on or off, and nothing about it changed.
 
 **Why this priority**: Some badges, such as "Founding member", are not measured by anything, and
 some awards need correcting, but a project can award badges without it.
@@ -280,25 +283,32 @@ Badges page as awarded by you, delete the award and find it gone and the count b
 1. **Given** a staff member with permission, **When** they create a badge with a name, a
    description, an icon, and whether it is secret and enabled, **Then** it is stored with a slug
    taken from its name, and it appears on the page of every badge.
-2. **Given** a badge created in the admin, **When** staff award it to a person, **Then** the person
-   holds it, recorded as awarded by that staff member, `badge_awarded` is sent, and the badge's
-   count of people goes up.
-3. **Given** a person who already holds that badge, **When** staff award it to them again, **Then**
-   the admin refuses and nothing is stored.
-4. **Given** the form to award a badge by hand, **When** it lists the badges, **Then** it offers only
-   enabled badges created in the admin, never one defined in code.
-5. **Given** an award, **When** staff delete it, or several at once, **Then** each is taken back,
+2. **Given** an enabled badge, created in the admin or defined in code, **When** staff award it to a
+   person, **Then** the person holds it, recorded as awarded by that staff member,
+   `badge_awarded` is sent, and the badge's count of people goes up.
+3. **Given** a person who already holds that tier of the badge, **When** staff award it to them
+   again, **Then** the admin refuses and nothing is stored.
+4. **Given** the form to award a badge by hand, **When** it lists the badges, **Then** it offers every
+   enabled badge, those defined in code included, and none that is turned off; **Given** a badge
+   with more than one tier, **Then** staff choose the tier, the first by default.
+5. **Given** an award made by hand, **When** a check or the sweep finds the badge's measure no
+   longer reaches it, even on a revocable badge, **Then** the award is kept: only staff take it
+   back.
+6. **Given** a tier of a code badge awarded to a person by hand, **When** the person's measure later
+   reaches that tier, **Then** they are not awarded it a second time: the database's unique
+   constraint holds, and the award stays recorded as made by hand.
+7. **Given** an award, **When** staff delete it, or several at once, **Then** each is taken back,
    `badge_revoked` is sent for each, and the counts are updated.
-6. **Given** an award of a badge defined in code that its measure still reaches, **When** staff
+8. **Given** an award of a badge defined in code that its measure still reaches, **When** staff
    take it back, **Then** it is earned again at the person's next check: turning the badge off is
    the way to stop it being earned.
-7. **Given** an existing award, **When** staff open it, **Then** it can be read but not changed.
-8. **Given** a badge defined in code, **When** staff open it, **Then** its name, slug, tiers and
-   whether it is secret come from the code and cannot be changed, it can be turned on or off, and
-   it cannot be deleted while its definition is in the code.
-9. **Given** a badge whose definition has been removed from the code, **When** staff open it,
-   **Then** they can turn it off or delete it, and deleting it removes its awards.
-10. **Given** people's progress, **When** staff open it in the admin, **Then** it can be read and
+9. **Given** an existing award, **When** staff open it, **Then** it can be read but not changed.
+10. **Given** a badge defined in code, **When** staff open it, **Then** its name, slug, tiers and
+    whether it is secret come from the code and cannot be changed, it can be turned on or off, and
+    it cannot be deleted while its definition is in the code.
+11. **Given** a badge whose definition has been removed from the code, **When** staff open it,
+    **Then** they can turn it off or delete it, and deleting it removes its awards.
+12. **Given** people's progress, **When** staff open it in the admin, **Then** it can be read and
     filtered by badge, but not added or changed.
 
 ---
@@ -396,11 +406,11 @@ Each case below that concerns code already on `main` was checked against that co
   without one, MUST stop the project starting with an error naming it.
 - **FR-006**: `badges.check(user)`, optionally limited to some badges, MUST measure the person
   against every enabled badge defined in code, store their progress per badge, award every tier
-  reached and not held, take back awards of revocable badges that no longer apply, and return what
-  changed. It MUST do nothing for a person who is not saved.
+  reached and not held, take back awards of revocable badges that no longer apply, other than
+  awards made by hand, and return what changed. It MUST do nothing for a person who is not saved.
 - **FR-007**: A badge earned once per object MUST award one award per object it returns, store as
   progress the number of objects, and, when revocable, take back the awards for objects it no
-  longer returns.
+  longer returns, other than awards made by hand.
 - **FR-008**: A badge watching a model MUST be checked again for the person each saved or deleted
   object is about, found through the path the badge names, once the change is committed, and not
   when it is rolled back.
@@ -408,7 +418,7 @@ Each case below that concerns code already on `main` was checked against that co
   twice, or the same badge for the same object twice, so checks running at once give one award.
 - **FR-010**: `manage.py badges_sweep` MUST check every person against every enabled badge defined
   in code, marking the awards it adds as found by the sweep, take back what no longer applies on
-  revocable badges, recount every badge's number of people, and report how many awards it added and
+  revocable badges other than awards made by hand, recount every badge's number of people, and report how many awards it added and
   took back. Running it twice in a row MUST change nothing the second time.
 - **FR-011**: Each badge MUST keep a count of the people who hold it, updated by every award and
   every award taken back, and repaired by the sweep.
@@ -416,8 +426,10 @@ Each case below that concerns code already on `main` was checked against that co
   award and whether the sweep found it, and `badge_revoked` for every award taken back, with the
   award.
 - **FR-013**: `badges.award(user, badge, by=..., obj=..., tier=...)` MUST award a badge by hand,
-  recording who awarded it, and MUST change nothing when the person holds it already.
-  `badges.revoke(awards)` MUST take awards back as the sweep does.
+  recording who awarded it, and MUST change nothing when the person holds that tier, or that
+  badge for that object, already. An award made by hand MUST be taken back only on purpose,
+  through `badges.revoke(awards)` or the admin, never by a check or the sweep.
+  `badges.revoke(awards)` MUST take the awards it is given back, sending `badge_revoked`.
 - **FR-014**: A badge turned off MUST NOT be checked, awarded or taken back, and its awards MUST be
   kept and shown nowhere until it is turned on again.
 - **FR-015**: A new tier of a badge MUST take the featured and hidden choices the person made for
@@ -458,13 +470,14 @@ Each case below that concerns code already on `main` was checked against that co
   badges and progress toward a tier, which the pages and the profile component are built from and a
   developer can place anywhere.
 - **FR-026**: The admin MUST let staff with permission create badges with a name, a slug filled from
-  it, a description, an icon, and whether each is secret and enabled; award a badge created in the
-  admin to a person by hand, recorded as awarded by them and refused when they hold it; and take
-  back any award, singly or several at once, sending `badge_revoked` for each.
+  it, a description, an icon, and whether each is secret and enabled; award any enabled badge, one
+  defined in code included, to a person by hand, choosing the tier when it has more than one,
+  recorded as awarded by them and refused when they hold that tier; and take back any award, singly
+  or several at once, sending `badge_revoked` for each.
 - **FR-027**: In the admin, a badge defined in code MUST show its name, slug, tiers and secret
   setting from the code, read-only, MUST be able to be turned on or off, and MUST NOT be deletable
-  while it is defined in code. It MUST NOT be offered for awarding by hand. Awards MUST be read-only
-  once given, and progress MUST be read-only.
+  while it is defined in code. Awards MUST be read-only once given, and progress MUST be
+  read-only.
 - **FR-028**: With the notifications feature installed, the app MUST register a "Badge earned"
   notification type, which a person can turn off on each channel, and send it to a person for each
   award they earn other than those the sweep finds, naming the badge, and its tier when it has more
@@ -503,7 +516,8 @@ Each case below that concerns code already on `main` was checked against that co
 - **Badge**: something a person can earn, defined in code or created by staff in the admin, with a
   slug that never changes, whether it is enabled and secret, and a count of the people who hold
   it. A badge defined in code takes its name, description, icon and tiers from the code. A badge
-  created in the admin has one tier and is awarded by hand.
+  created in the admin has one tier and is awarded by hand. Staff can award any enabled badge by
+  hand.
 - **Award**: one person earning one tier of a badge, or a badge once for one object, with when it
   was earned, who awarded it when awarded by hand, and whether the person features or hides it.
 - **Tier**: one level of a badge, reached at a threshold, with a name.

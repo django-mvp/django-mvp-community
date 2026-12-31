@@ -25,9 +25,15 @@ changed before the build starts.
    several thresholds gets each tier as its own award, and a notification for each. This is what
    the prototype does, and it keeps one rule: an award is one tier. A project that finds this
    noisy can listen to `badge_awarded` itself.
-2. **Code badges cannot be awarded by hand in the admin.** The prototype's form offers only badges
-   created in the admin, and the maintainer's own summary of the admin was that badges defined in
-   code can only be turned off there. Developers can still award any badge from code with `badges.award`.
+2. **Staff can award any enabled badge by hand, one defined in code included, and an award made by
+   hand is taken back only by staff.** The agreed prototype's hand-over has staff award "any
+   badge" to a person. For a badge with more than one tier, staff choose the tier, the first by
+   default, as `badges.award` already takes one. A check or the sweep never takes back an award
+   made by hand, even on a revocable badge whose measure no longer reaches it, because the measure
+   did not give it. A tier awarded by hand that the person later reaches by measure is not awarded
+   twice: the unique constraint on a person's tier of a badge holds, and the award stays recorded as
+   made by hand. A badge defined in code still takes its definition from the code: in the admin it
+   can only be turned on or off.
 3. **Taking back an award of a code badge that still applies is undone at the next check.** The
    measure decides a code badge, so the award comes back; turning the badge off is the documented
    way to stop it. Making admin removals stick would need a record of refusals, which nothing asked
