@@ -99,7 +99,7 @@ class BadgeAdmin(admin.ModelAdmin):
         return {} if obj else self.prepopulated_fields
 
     def has_delete_permission(self, request, obj=None):
-        """Refuse to delete a badge while the code defines it: sync would bring it back."""
+        """Refuse to delete a badge while the code defines it, for sync restores it."""
         if obj and obj.definition:
             return False
         return super().has_delete_permission(request, obj)
