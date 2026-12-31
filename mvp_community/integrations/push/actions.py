@@ -13,7 +13,9 @@ no buttons (Safari, macOS, iPhone) the push looks as it does without them, and
 tapping it opens the notification.
 """
 
+from django.contrib.auth import get_user_model
 from django.core import signing
+from django.core.exceptions import ValidationError
 from django.utils.translation import gettext_lazy as _
 
 MAX_ACTIONS = 2
@@ -103,15 +105,17 @@ class ReadToken:
     def sign(notification):
         """Sign a token for one notification.
 
+        The recipient's key is signed as text, so a user model keyed by
+        anything JSON cannot hold, such as a UUID, gets a token too.
+
         Args:
             notification: The notification being pushed.
 
         Returns:
             A signed token.
         """
-        return signing.dumps(
-            {"n": notification.pk, "u": notification.recipient_id}, salt=READ_SALT
-        )
+        recipient = str(notification.recipient_id)
+        return signing.dumps({"n": notification.pk, "u": recipient}, salt=READ_SALT)
 
     @staticmethod
     def read(token):
@@ -122,13 +126,14 @@ class ReadToken:
 
         Returns:
             A ``(notification pk, recipient pk)`` pair, or None when the token
-            is forged or too old.
+            is forged or too old, or names a key the user model cannot hold.
         """
         try:
             data = signing.loads(token, salt=READ_SALT, max_age=READ_MAX_AGE)
-        except signing.BadSignature:
+            recipient = get_user_model()._meta.pk.to_python(data.get("u"))
+        except (signing.BadSignature, ValidationError):
             return None
-        return data.get("n"), data.get("u")
+        return data.get("n"), recipient
 
 
 def actions_for(notification_type, notification):

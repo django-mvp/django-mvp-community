@@ -1,12 +1,15 @@
 """The buttons a push carries, and the address Mark as read posts to."""
 
 import pytest
+from django.core import signing
+from generic_notifications.models import Notification
 from generic_notifications.types import NotificationType
 
 from demo.notifications import ReplyReceived, SecurityNotice
 from mvp_community.integrations.push.actions import (
     MARK_READ,
     OPEN,
+    READ_SALT,
     LinkAction,
     ReadToken,
     actions_for,
@@ -90,6 +93,32 @@ class TestReadToken:
         token = ReadToken.sign(notification)
 
         assert ReadToken.read(token) == (notification.pk, notification.recipient_id)
+
+    def test_it_names_a_recipient_whose_key_is_a_uuid(self, uuid_person) -> None:
+        # The suite's notifications table keys recipients by number, so this
+        # one is never saved.
+        notification = Notification(pk=7, recipient_id=uuid_person.pk)
+
+        token = ReadToken.sign(notification)
+
+        assert ReadToken.read(token) == (7, uuid_person.pk)
+
+    def test_a_token_carrying_a_numeric_key_still_reads(self, notification) -> None:
+        # Pushes sent before keys were signed as text carry the number.
+        token = signing.dumps(
+            {"n": notification.pk, "u": notification.recipient_id}, salt=READ_SALT
+        )
+
+        assert ReadToken.read(token) == (notification.pk, notification.recipient_id)
+
+    def test_a_signed_key_the_user_model_cannot_hold_reads_as_nothing(
+        self, notification
+    ) -> None:
+        token = signing.dumps(
+            {"n": notification.pk, "u": "not-a-number"}, salt=READ_SALT
+        )
+
+        assert ReadToken.read(token) is None
 
     def test_a_forged_token_reads_as_nothing(self, notification) -> None:
         assert ReadToken.read("not-a-token") is None
