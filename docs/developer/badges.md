@@ -318,9 +318,43 @@ EASY_ICONS = {
 }
 ```
 
+## Show people their badges in the Account Center
+
+Add the app's URLs to your project's URL configuration, at the root, to give each signed-in person a Badges page in django-mvp's Account Center:
+
+```python
+from django.urls import include, path
+
+urlpatterns = [
+    # ...
+    path("", include("mvp_community.contrib.badges.urls")),
+]
+```
+
+The routes are in the namespace `mvp_community_badges`:
+
+| Route | Address | What it does |
+| --- | --- | --- |
+| `mvp_community_badges:mine` | `account/badges/` | The Badges page. A person who is not signed in is sent to sign in. |
+| `mvp_community_badges:choice` | `account/badges/<slug>/<feature or hide>/` | Features a badge on the person's profile, or hides it. It accepts POST only. |
+
+The Badges page lists each badge the person has earned, newest first, with its highest tier and when it was earned. A badge awarded by hand says who awarded it. A badge earned once for each object says how many times and for which objects, each one a link when the object has a `get_absolute_url`. A badge with a next tier shows the person's number and the tier's threshold. Below those, the badges the person has started on but not earned are listed, closest first. A secret badge and a badge earned once for each object are never listed as in progress, and a badge that staff have turned off is not listed anywhere on the page. A person with nothing earned and nothing in progress sees a page that says so.
+
+The page links to the page of every badge when the route named by `list_url` in `MVP_COMMUNITY_BADGES` resolves, and draws no link when it does not.
+
+The app adds a Badges entry to the Community group of the Account Center menu, because the app is installed. The Account Center's overview shows a Badges card that leads to the page, and it shows the card only when you have included the app's URLs.
+
+### Feature or hide a badge
+
+Each earned badge has two actions. Feature on your profile puts the badge among those the profile shows, and Hide from your profile keeps it off. A choice applies to every tier and every object the person has earned of that badge. Featuring a hidden badge shows it again, and hiding a featured badge stops featuring it. A person can feature `featured_limit` badges, 3 unless you set it. At the limit, featuring another changes nothing and a warning message says so; the person stops featuring one first. Each action is a button of a form for its row, with the choice in the button's `value`, so it works with no script.
+
+Asking to feature or hide a badge that does not exist, is turned off or that the person has not earned changes nothing and gets one answer for all three: a redirect to the Badges page with a warning message. The page cannot be used to find out whether a secret badge exists.
+
+The choices use Django's messages framework, so your base template must draw `messages`, as django-mvp's does.
+
 ## Show badges in your own templates
 
-Five Cotton components draw a badge. Each is one template, so you replace one by putting a template of the same name in your own `templates/cotton/mvp_community/badges/` directory. Every tier is drawn with its name, so a tier is never told apart by colour alone.
+Eight Cotton components draw badges. Each is one template, so you replace one by putting a template of the same name in your own `templates/cotton/mvp_community/badges/` directory. Every tier is drawn with its name, so a tier is never told apart by colour alone.
 
 Pass lists and objects with a leading colon, as `:badge="badge"`, so the component receives the object and not text.
 
@@ -331,6 +365,9 @@ Pass lists and objects with a leading colon, as `:badge="badge"`, so the compone
 | `<c-mvp_community.badges.badge>` | One badge on one line: its medal, its name, and its tier when the badge has more than one. |
 | `<c-mvp_community.badges.list>` | A row of badges that wraps onto as many lines as it needs. It draws nothing for an empty list. |
 | `<c-mvp_community.badges.progress>` | How far a person is towards a tier: a bar, and the numbers as text. |
+| `<c-mvp_community.badges.award_row>` | One earned badge as a row of the Badges page, with its choices. |
+| `<c-mvp_community.badges.progress_row>` | One badge in progress as a row of the Badges page. |
+| `<c-mvp_community.badges.account_card>` | The Account Center card that leads to the Badges page. |
 
 The attributes of each:
 
@@ -350,6 +387,12 @@ The attributes of each:
 | `list` | `entries` | A person's `earned` or `featured(viewer)`. |
 | `progress` | `tier` | The tier being worked towards. The component draws nothing without one. |
 | `progress` | `value` | Where the person is. The bar stops at the tier's threshold and the text keeps the real number. |
+| `award_row` | `entry` | An `EarnedBadge` from `PersonBadges.earned`. |
+| `award_row` | `can_feature` | Whether the person can feature one more badge, `PersonBadges.can_feature_more`. |
+| `award_row` | `limit` | How many badges a person can feature, `PersonBadges.featured_limit`. |
+| `progress_row` | `started` | A `BadgeInProgress` from `PersonBadges.in_progress`. |
+
+`account_card` takes no attributes. To replace the Badges page itself, put a template at `mvp_community/badges/account.html` in your own `templates` directory.
 
 For example, a profile can list what a person has earned and how far they are from the next badge:
 
