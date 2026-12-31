@@ -8,6 +8,7 @@ from pathlib import Path
 import pytest
 from django.apps import apps
 from django.db import transaction
+from django.utils.functional import SimpleLazyObject
 
 from demo.models import Comment, Post
 from mvp_community.contrib.badges.models import Award
@@ -327,6 +328,18 @@ class TestWatchedModels:
             comment.delete()
 
         assert Award.objects.filter(user=person).count() == 0
+
+    def test_a_person_saved_as_the_request_user_is_checked(
+        self, watcher, person, django_capture_on_commit_callbacks
+    ) -> None:
+        # A view saves what a person wrote with author=request.user, which is a
+        # lazy wrapper around the person and not the user model itself.
+        watcher()
+
+        with django_capture_on_commit_callbacks(execute=True):
+            CommentFactory(author=SimpleLazyObject(lambda: person))
+
+        assert Award.objects.filter(user=person, badge__slug="talker").count() == 1
 
     def test_a_path_through_a_relation_leads_to_the_person_it_names(
         self, watcher, person, django_capture_on_commit_callbacks

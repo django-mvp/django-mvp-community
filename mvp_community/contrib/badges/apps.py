@@ -4,6 +4,7 @@ from collections import defaultdict
 
 from django.apps import AppConfig
 from django.apps import apps as global_apps
+from django.contrib.auth import get_user_model
 from django.db import router, transaction
 from django.db.models.signals import post_delete, post_migrate, post_save
 from django.utils.module_loading import autodiscover_modules
@@ -96,7 +97,7 @@ class BadgesConfig(AppConfig):
         from .checker import BadgeChecker
 
         checker = BadgeChecker()
-        model = type(next(iter(people.values())))
+        model = get_user_model()
         alive = set(
             model._default_manager.filter(pk__in=people).values_list("pk", flat=True)
         )
