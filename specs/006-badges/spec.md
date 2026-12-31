@@ -59,7 +59,9 @@ badge sends a "Badge earned" notification that people can turn off and adds an a
 
 ## User Scenarios & Testing *(mandatory)*
 
-### User Story 1 - A developer defines badges in code, and people earn them (Priority: P1)
+### User Story 1 - A developer defines badges in code, and people earn them (Priority: P1) — **delivered**
+
+Delivered in https://github.com/django-mvp/django-mvp-community/pull/96
 
 Issue: https://github.com/django-mvp/django-mvp-community/issues/97
 
@@ -132,7 +134,9 @@ an award of the first tier, their progress stored, and the badge's count of peop
 
 ---
 
-### User Story 2 - A person sees their badges and chooses which show on their profile (Priority: P1)
+### User Story 2 - A person sees their badges and chooses which show on their profile (Priority: P1) — **delivered**
+
+Delivered in https://github.com/django-mvp/django-mvp-community/pull/96
 
 Issue: https://github.com/django-mvp/django-mvp-community/issues/98
 
@@ -195,7 +199,9 @@ other, and find the choices stored.
 
 ---
 
-### User Story 3 - Anyone browses every badge and how many people earned it (Priority: P2)
+### User Story 3 - Anyone browses every badge and how many people earned it (Priority: P2) — **delivered**
+
+Delivered in https://github.com/django-mvp/django-mvp-community/pull/96
 
 Issue: https://github.com/django-mvp/django-mvp-community/issues/99
 
@@ -239,7 +245,9 @@ secret badge you do not hold shown without its name.
 
 ---
 
-### User Story 4 - A developer shows a person's featured badges on the project's profile page (Priority: P2)
+### User Story 4 - A developer shows a person's featured badges on the project's profile page (Priority: P2) — **delivered**
+
+Delivered in https://github.com/django-mvp/django-mvp-community/pull/96
 
 Issue: https://github.com/django-mvp/django-mvp-community/issues/100
 
@@ -273,7 +281,9 @@ else.
 
 ---
 
-### User Story 5 - Staff create badges and award or take them back by hand in the admin (Priority: P2)
+### User Story 5 - Staff create badges and award or take them back by hand in the admin (Priority: P2) — **delivered**
+
+Delivered in https://github.com/django-mvp/django-mvp-community/pull/96
 
 Issue: https://github.com/django-mvp/django-mvp-community/issues/101
 
@@ -323,7 +333,9 @@ Badges page as awarded by you, delete the award and find it gone and the count b
 
 ---
 
-### User Story 6 - A person is told when they earn a badge (Priority: P2)
+### User Story 6 - A person is told when they earn a badge (Priority: P2) — **delivered**
+
+Delivered in https://github.com/django-mvp/django-mvp-community/pull/96
 
 Issue: https://github.com/django-mvp/django-mvp-community/issues/102
 
