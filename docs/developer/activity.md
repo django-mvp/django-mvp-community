@@ -88,6 +88,8 @@ A feed and recent activity show activity recorded as public, which is the defaul
 
 Activity whose actor, target or action object has since been deleted is not shown.
 
+The badges app records one entry of its own when it is installed, with the verb `earned`, each time a person earns a badge that is not secret. See [See a badge earned in the feed](badges.md#see-a-badge-earned-in-the-feed).
+
 ## Link names to pages
 
 A name in a row links to the page of the person or object when the model has a `get_absolute_url`, and is plain text otherwise. For a model you do not control, name its page in `ABSOLUTE_URL_OVERRIDES`:

@@ -286,6 +286,46 @@ def welcome(sender, award, backfill, **kwargs):
 
 `badge_awarded` is sent once the transaction that made the award commits, so a receiver never hears of an award that was rolled back. `badge_revoked` is sent for each award `revoke()` deletes, and the award it carries still has its user and badge.
 
+## Tell people about the badges they earn
+
+When the notifications extra or the activity extra is installed beside the badges app, each adds one thing for a badge earned. Neither needs a setting, and the badges app imports neither package unless it is installed.
+
+### Notify a person of a badge they earned
+
+With [the notifications extra](notifications.md) installed, a person who earns a tier gets one notification of the type "Badge earned" (key `badge_earned`). Its subject names the badge, and the tier too when the badge has more than one tier, its text is the badge's description, and it links to the person's Badges page (the route `mvp_community_badges:mine`, or no link when your project does not include the badges URLs). A badge earned by hand or found by a check is notified the same way, once for each tier.
+
+To turn it off, a person clears the "Badge earned" row on the notification preferences page, per channel. The type is listed there like any other you register. In code, use django-generic-notifications' own calls:
+
+```python
+from generic_notifications.channels import WebsiteChannel
+
+from mvp_community.integrations.notifications.badges import BadgeEarned
+
+BadgeEarned.disable_channel(person, WebsiteChannel)
+```
+
+A person who turned a channel off gets no notification on it.
+
+### See a badge earned in the feed
+
+With [the activity extra](activity.md) installed, the app registers `Badge` with django-activity-stream and records one entry for each badge a person earns, with the person as actor, the verb `earned` and the badge as the action object. When the badge has more than one tier, the entry's description is the tier's name. It appears in the site feed and in the feed of anyone who follows the person, like any other entry, and names the badge by its name:
+
+```python
+from actstream.models import Action
+
+earned = Action.objects.actor(person).filter(verb="earned")
+```
+
+`Award` is never registered with django-activity-stream. Registering a model adds a relation that deletes its entries along with it, which would remove the entry when an award is taken back.
+
+### What neither one sends
+
+- An award [the sweep](#award-what-people-reached-before-a-badge-existed) found was earned long ago, so it sends no notification and writes no entry.
+- A secret badge notifies the person who earned it, since it is theirs, but writes no entry, so its name reaches nobody who has not earned it.
+- Taking an award back sends nothing and removes no earlier entry.
+
+Both are receivers of `badge_awarded`, connected once, so one award gives exactly one notification and one entry.
+
 ## Read a person's badges
 
 `PersonBadges(user, viewer=None)` in `mvp_community.contrib.badges.people` gathers what the pages show about one person. `viewer` is whoever is looking, for the readings that depend on who looks; leave it out and the viewer is read as a signed-out visitor. It runs the same number of queries however many badges, awards and objects there are, and none for someone who is not saved, such as an anonymous visitor, who gets empty results:
