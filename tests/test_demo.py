@@ -11,6 +11,7 @@ from django.contrib.auth import get_user_model
 from django.contrib.sites.models import Site
 from django.core import mail
 from django.core.management import CommandError, call_command
+from django.db import transaction
 from django.shortcuts import resolve_url
 from django.test import override_settings
 from django.urls import reverse
@@ -23,7 +24,8 @@ from post_office.models import STATUS, Email, EmailTemplate
 from push_notifications.models import WebPushDevice
 
 import demo.settings as demo_settings
-from demo.models import Post
+from demo.models import Comment, Post
+from mvp_community.contrib.badges.models import Award, Badge, Progress
 from mvp_community.integrations.push.subscriptions import (
     Browser,
     is_push_endpoint,
@@ -609,6 +611,35 @@ class TestDemoBadgeMeasures:
 
         assert list(definitions["popular-post"].objects(person)) == [popular]
 
+    def test_well_connected_counts_what_the_person_follows(
+        self, definitions, person, make_follow
+    ) -> None:
+        make_follow(person, PostFactory().author)
+        make_follow(person, PostFactory().author)
+        make_follow(PostFactory().author, person)
+
+        assert definitions["well-connected"].measure(person) == 2
+
+    def test_well_discussed_counts_comments_on_the_persons_posts(
+        self, definitions, person
+    ) -> None:
+        mine = PostFactory(author=person)
+        CommentFactory.create_batch(2, post=mine)
+        CommentFactory(post=PostFactory())
+
+        assert definitions["well-discussed"].measure(person) == 2
+
+    def test_thread_starter_counts_the_other_people_who_commented(
+        self, definitions, person
+    ) -> None:
+        mine = PostFactory(author=person)
+        talker = CommentFactory(post=mine).author
+        CommentFactory(post=mine, author=talker)
+        CommentFactory(post=mine)
+        CommentFactory(post=mine, author=person)
+
+        assert definitions["thread-starter"].measure(person) == 2
+
     def test_the_writer_is_awarded_by_the_real_checker(self, person) -> None:
         from mvp_community.contrib import badges
         from mvp_community.contrib.badges.checker import BadgeChecker
@@ -646,7 +677,6 @@ class TestWritePost:
         self, client, signed_in, django_capture_on_commit_callbacks
     ) -> None:
         from mvp_community.contrib.badges.checker import BadgeChecker
-        from mvp_community.contrib.badges.models import Award
 
         BadgeChecker().sync()
 
@@ -673,3 +703,113 @@ class TestWritePost:
 
     def test_a_get_is_refused(self, client, signed_in) -> None:
         assert client.get(reverse("write_post")).status_code == 405
+
+
+@pytest.fixture(scope="class")
+def seeded_badges(django_db_setup, django_db_blocker):
+    # One seed for every test of a class that only reads what it made, rolled
+    # back when the class ends.
+    with (
+        django_db_blocker.unblock(),
+        override_settings(DEBUG=True),
+        transaction.atomic(),
+    ):
+        call_command("seed_badges", verbosity=0)
+        yield
+        transaction.set_rollback(True)
+
+
+def count_everything() -> dict[str, int]:
+    return {
+        model.__name__: model.objects.count()
+        for model in (get_user_model(), Post, Comment, Badge, Award, Progress)
+    }
+
+
+@pytest.mark.django_db
+@pytest.mark.usefixtures("seeded_badges")
+class TestSeedBadges:
+    @pytest.fixture
+    def regular(self, django_user_model):
+        return django_user_model.objects.get(email="regular.user@example.com")
+
+    def test_the_writer_badge_is_held_at_all_three_tiers_and_hidden(
+        self, regular
+    ) -> None:
+        writer = Award.objects.filter(user=regular, badge__slug="writer")
+
+        assert sorted(writer.values_list("tier", flat=True)) == [1, 2, 3]
+        assert set(writer.values_list("hidden", flat=True)) == {True}
+
+    def test_other_badges_are_held_at_one_or_two_tiers(self, regular) -> None:
+        commenter = Award.objects.filter(user=regular, badge__slug="commenter")
+        night_owl = Award.objects.filter(user=regular, badge__slug="night-owl")
+
+        assert sorted(commenter.values_list("tier", flat=True)) == [1, 2]
+        assert night_owl.count() == 1
+        assert night_owl.get().badge.secret
+
+    def test_two_badges_are_featured(self, regular) -> None:
+        featured = Award.objects.filter(user=regular, featured=True)
+
+        assert {a.badge.slug for a in featured} == {"founding-member", "commenter"}
+
+    def test_the_popular_post_badge_is_earned_for_three_posts(self, regular) -> None:
+        popular = Award.objects.filter(user=regular, badge__slug="popular-post")
+
+        posts = [award.earned_for for award in popular]
+        assert len(posts) == 3
+        assert {post.comments.count() >= 3 for post in posts} == {True}
+
+    def test_a_badge_made_in_the_admin_is_awarded_by_staff(self, regular) -> None:
+        award = Award.objects.get(user=regular, badge__slug="founding-member")
+
+        assert award.badge.origin == Badge.Origin.ADMIN
+        assert award.by_hand
+        assert award.awarded_by.email == "staff.user@example.com"
+
+    def test_three_badges_are_started_and_not_earned(self, regular) -> None:
+        started = Progress.objects.filter(user=regular, value__gt=0).exclude(
+            badge__awards__user=regular
+        )
+
+        assert started.count() == 3
+        assert {p.badge.secret for p in started} == {False}
+
+    def test_the_second_person_holds_and_has_started_nothing(
+        self, django_user_model
+    ) -> None:
+        second = django_user_model.objects.get(email="regular.user2@example.com")
+
+        assert not Award.objects.filter(user=second).exists()
+        assert not Progress.objects.filter(user=second).exists()
+
+    def test_staff_can_manage_badges_awards_and_progress_in_the_admin(
+        self, django_user_model
+    ) -> None:
+        staff = django_user_model.objects.get(email="staff.user@example.com")
+
+        assert staff.is_staff
+        assert not staff.is_superuser
+        for action in ("add", "change", "delete"):
+            for model in ("badge", "award", "progress"):
+                assert staff.has_perm(f"mvp_community_badges.{action}_{model}")
+
+    def test_running_it_again_leaves_the_same_data(self) -> None:
+        before = count_everything()
+
+        with override_settings(DEBUG=True):
+            call_command("seed_badges", verbosity=0)
+
+        assert count_everything() == before
+
+
+@pytest.mark.django_db
+class TestSeedBadgesRefusal:
+    def test_it_refuses_unless_debug_is_on(self, settings) -> None:
+        settings.DEBUG = False
+
+        with pytest.raises(CommandError):
+            call_command("seed_badges", verbosity=0)
+
+        assert not Badge.objects.filter(slug="founding-member").exists()

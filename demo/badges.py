@@ -4,6 +4,7 @@ They are not part of the package's contract: the package's own tests define the
 badges they need.
 """
 
+from actstream.models import Follow
 from django.db.models import Count
 from django.utils import timezone
 
@@ -90,3 +91,57 @@ class NightOwl(badges.BadgeDefinition):
         """Count the person's posts written in the small hours, in their time."""
         posts = Post.objects.filter(author=user).values_list("created", flat=True)
         return sum(1 for created in posts if timezone.localtime(created).hour < 4)
+
+
+@badges.register
+class WellConnected(badges.BadgeDefinition):
+    """A badge most people are part of the way to."""
+
+    slug = "well-connected"
+    name = "Well connected"
+    description = "Follow 5 people or groups."
+    icon = "people"
+    tiers = [5]
+    watches = {Follow: "user"}
+
+    def measure(self, user):
+        """Count what the person follows."""
+        return Follow.objects.filter(user=user).count()
+
+
+@badges.register
+class WellDiscussed(badges.BadgeDefinition):
+    """Comments received, across every post a person wrote."""
+
+    slug = "well-discussed"
+    name = "Well discussed"
+    description = "Get 25 comments on your posts."
+    icon = "badges.popular"
+    tiers = [25]
+    watches = {Comment: "post__author"}
+
+    def measure(self, user):
+        """Count the comments on the person's posts."""
+        return Comment.objects.filter(post__author=user).count()
+
+
+@badges.register
+class ThreadStarter(badges.BadgeDefinition):
+    """How many different people have commented on a person's posts."""
+
+    slug = "thread-starter"
+    name = "Thread starter"
+    description = "Get comments from 10 different people."
+    icon = "badges.comment"
+    tiers = [10]
+    watches = {Comment: "post__author"}
+
+    def measure(self, user):
+        """Count the other people who commented on the person's posts."""
+        return (
+            Comment.objects.filter(post__author=user)
+            .exclude(author=user)
+            .values("author")
+            .distinct()
+            .count()
+        )
