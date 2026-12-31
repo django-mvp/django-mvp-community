@@ -1,0 +1,20 @@
+## New styling and components
+
+No new stylesheet, `<style>` block, inline style or unshipped class. The medal and tier build `bg-<colour>`, `text-<colour>-content` and `badge-<colour>` at render time; every colour a tier can take (primary, secondary, accent, neutral, info, success, warning, error) is in django-mvp's prebuilt `django-mvp.css`. No existing component gained a new `{% if %}` branch.
+
+### New Cotton components
+
+All ten live in `mvp_community/contrib/badges/templates/cotton/mvp_community/badges/`, so a project replaces any one of them by shipping a file of the same name. Each is composed from existing components and utilities; none brings a class of its own.
+
+| Component | Existing components compared | Justification |
+|---|---|---|
+| `mvp_community.badges.medal` | `c-mask`, `c-avatar`, `c-icon` | A badge's picture: an icon in a hexagon, in the tier's colour, grey when not earned, a lock when secret. Searched "icon in a coloured shape", "award medal achievement", "badge", "shape". `c-avatar` draws initials or a photo, never an icon; `c-mask` gives the shape but no colour or icon. The medal is `c-mask` + `c-icon` with utilities, written once because six other pieces draw it. |
+| `mvp_community.badges.tier` | `c-badge` | A tier as text in its colour, so tiers are never told apart by colour alone. It is `c-badge` with the tier's variant and name; a component only so that every page labels tiers the same way (filled when held, outlined when not, threshold optional). |
+| `mvp_community.badges.badge` | `c-badge` | One held badge inline: medal, name, tier, and "× 3" for a badge earned once per object. `c-badge` is a single text label and can't hold a medal and a second label. The plan's "component for one badge". |
+| `mvp_community.badges.list` | `c-list`, `c-mvp.list.row` | Held badges as a wrapping line of `badges.badge`. `c-list` is a stack of full-width rows, too heavy for a profile's handful of badges. Searched "row of small labels": nothing. The plan's "list of badges". |
+| `mvp_community.badges.progress` | `c-progress`, `c-radial-progress`, `c-steps` | How far to the next tier: the tier label, `c-progress`, and "23 of 50" as visible text. `c-progress` alone shows no numbers and no tier; `c-steps` fits a few fixed stages, not counts up to 100. The plan's "progress bar". |
+| `mvp_community.badges.award_row` | `c-mvp.list.row`, `c-mvp.list.row.action`, `c-list.row` | A held badge on the Badges page with Feature and Hide. It is `c-mvp.list.row` with `c-mvp.list.row.action` (buttons under the row with a mouse, sheet on touch); a component because the row has a lot of content (state, tier, count, earned for, progress) and the Badges page is not its only possible home. |
+| `mvp_community.badges.progress_row` | `c-list.row`, `c-mvp.list.row` | A badge started but not earned: grey medal, name, description, progress. `c-list.row` with the pieces above; it has no actions, so `c-mvp.list.row` adds nothing. |
+| `mvp_community.badges.card` | `c-card`, `c-mvp.placeholder.card` | One badge on the page of every badge: medal, name, description, tiers, how many earned it, "You have Gold". `c-card` + `c-card.body`; a component because a secret badge not yet earned swaps its whole content, and a project will want to restyle the card alone. |
+| `mvp_community.badges.featured` | `c-card`, `c-card.header` | Featured badges for the project's own profile page, the plan's profile component. `c-card` + `c-card.header` + `badges.list`; draws nothing when nothing is featured, except on your own profile where it links to the Badges page. |
+| `mvp_community.badges.account_card` | `mvp_community.activity.following_card`, `mvp_community.notifications.preferences_card` | The Account Center overview card leading to the Badges page, the same shape as the activity and notifications cards beside it (`c-card` with `href`). A component of its own, like the cards beside it, so the overview template draws it only when the badges app is installed and a project can replace it alone. |

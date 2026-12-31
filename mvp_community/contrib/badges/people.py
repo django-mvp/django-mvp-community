@@ -53,8 +53,8 @@ class EarnedBadge:
 
     @property
     def times(self) -> int:
-        """How many times a once-per-object badge was earned."""
-        return len(self.awards)
+        """How many times a once-per-object badge was earned; 1 for any other badge."""
+        return len(self.awards) if self.badge.per_object else 1
 
     @property
     def earned_for(self) -> list:

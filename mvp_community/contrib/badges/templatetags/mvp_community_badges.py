@@ -18,4 +18,3 @@ def person_badges(user):
         A ``PersonBadges``.
     """
     return PersonBadges(user)
-

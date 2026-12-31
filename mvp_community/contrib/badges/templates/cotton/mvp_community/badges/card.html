@@ -10,7 +10,7 @@
       <div class="flex items-start gap-4">
         <c-mvp_community.badges.medal locked only />
         <div class="min-w-0 flex-1 flex flex-col gap-1">
-          <h2 class="font-semibold">{% trans "Secret badge" %}</h2>
+          <h2 class="text-lg font-semibold leading-snug m-0">{% trans "Secret badge" %}</h2>
           <c-mvp.text muted tight size="sm" only>{% trans "Revealed when you earn it." %}</c-mvp.text>
         </div>
       </div>
@@ -18,7 +18,7 @@
       <div class="flex items-start gap-4">
         <c-mvp_community.badges.medal :icon="badge.display_icon" :variant="colour" :earned="held" only />
         <div class="min-w-0 flex-1 flex flex-col gap-1">
-          <h2 class="font-semibold break-words">{{ badge.display_name }}</h2>
+          <h2 class="text-lg font-semibold leading-snug m-0 break-words">{{ badge.display_name }}</h2>
           {% if badge.display_description %}<c-mvp.text muted tight size="sm" class="break-words" :text="badge.display_description" only />{% endif %}
         </div>
       </div>

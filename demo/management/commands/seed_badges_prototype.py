@@ -5,6 +5,8 @@ one earned once per post three times, one awarded by hand, two featured and one
 hidden. regular.user2 has nothing. staff.user can award badges in the admin.
 """
 
+# ruff: noqa: S311 (random numbers here make demo data, never secrets)
+
 import random
 from datetime import timedelta
 
@@ -65,6 +67,7 @@ class Command(BaseCommand):
             defaults={"email": "regular.user2@example.com"},
         )
         second.set_password("password")
+        second.first_name, second.last_name = "Second", "User"
         second.save()
         staff = users.objects.get(email="staff.user@example.com")
         staff.first_name, staff.last_name = "Staff", "User"
@@ -112,7 +115,7 @@ class Command(BaseCommand):
         for n in range(6):
             write(ben, 60 - n * 8)
         for person in others[2:12]:
-            for n in range(random.randint(1, 3)):
+            for _ in range(random.randint(1, 3)):
                 write(person, random.randint(1, 80))
         Post.objects.bulk_create(posts)
 
@@ -140,7 +143,7 @@ class Command(BaseCommand):
         for n in range(12):
             comment(ben, theirs[(n * 5) % len(theirs)])
         for person in others[2:]:
-            for n in range(random.randint(0, 4)):
+            for _ in range(random.randint(0, 4)):
                 comment(person, random.choice(theirs))
         Comment.objects.bulk_create(comments)
 
