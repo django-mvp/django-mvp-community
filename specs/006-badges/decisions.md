@@ -233,3 +233,15 @@ package's own tests define the badges they need.
 **Revisit if**: a page needs a revocable tiered badge to look at as well.
 
 **ADR:** none — demo content.
+
+## D14 — Each badge test starts with no stored badges
+
+**Decision**: the `badge_registry` test fixture deletes the stored badge rows as well as swapping in an
+empty registry. The deletion goes with the test's own transaction.
+
+**Why**: the demo defines badges, so the test database is migrated with a row for each. A test that
+defines its own badges would otherwise see them, and one that counts rows would count the demo's.
+
+**Revisit if**: a test needs the demo's rows.
+
+**ADR:** none — test setup.
