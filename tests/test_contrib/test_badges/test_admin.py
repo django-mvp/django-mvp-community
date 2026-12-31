@@ -3,11 +3,13 @@
 from contextlib import contextmanager
 
 import pytest
+from django.contrib import admin
 from django.contrib.admin.models import LogEntry
+from django.test import RequestFactory
 from django.urls import reverse
 
 from mvp_community.contrib import badges
-from mvp_community.contrib.badges.admin import BadgeAdmin
+from mvp_community.contrib.badges.admin import BadgeAdmin, ProgressAdmin
 from mvp_community.contrib.badges.models import Award, AwardQuerySet, Badge, Progress
 from mvp_community.contrib.badges.signals import badge_awarded, badge_revoked
 from tests.factories import AwardFactory, BadgeFactory, UserFactory
@@ -462,3 +464,12 @@ class TestProgressAdmin:
 
         assert response.status_code == 302
         assert not Progress.objects.exists()
+
+    def test_a_request_with_no_resolved_page_is_refused_deleting_progress(
+        self,
+    ) -> None:
+        progress_admin = ProgressAdmin(Progress, admin.site)
+        request = RequestFactory().get("/")
+
+        assert request.resolver_match is None
+        assert progress_admin.has_delete_permission(request) is False
