@@ -171,7 +171,8 @@ class AwardQuerySet(models.QuerySet):
         A database constraint makes a second copy impossible, so two checks
         running at once give one award, not two. A new tier takes the featured
         and hidden choices the person made for the badge's earlier tiers. The
-        badge's count of people moves only on the person's first award of it.
+        badge's count of people moves only on the person's first award of it, even
+        when two first awards are made at the same moment.
 
         Args:
             user: The person.
@@ -200,7 +201,9 @@ class AwardQuerySet(models.QuerySet):
         try:
             with transaction.atomic():
                 award = self.create(**fields)
-                if earlier is None:
+                # Counted after the create, not read before it, so another grant
+                # that made the person's first award in between is not counted twice.
+                if self.filter(user=user, badge=badge).count() == 1:
                     Badge.objects.filter(pk=badge.pk).update(
                         award_count=F("award_count") + 1
                     )

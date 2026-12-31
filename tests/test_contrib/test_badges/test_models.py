@@ -7,7 +7,7 @@ from django.contrib.auth.models import Group
 from django.db import IntegrityError, transaction
 
 from mvp_community.contrib import badges
-from mvp_community.contrib.badges.models import Award, Badge, Progress
+from mvp_community.contrib.badges.models import Award, AwardQuerySet, Badge, Progress
 from mvp_community.contrib.badges.signals import badge_awarded, badge_revoked
 from tests.factories import AwardFactory, BadgeFactory, GroupFactory, UserFactory
 
@@ -139,6 +139,29 @@ class TestGrant:
         Award.objects.grant(UserFactory(), badge)
         badge.refresh_from_db()
         assert badge.award_count == 2
+
+    def test_two_first_awards_of_different_tiers_count_the_person_once(
+        self, badge, person, monkeypatch
+    ) -> None:
+        # The second grant has read that the person holds nothing when the first
+        # one is made, which is how two requests at the same moment meet.
+        real = AwardQuerySet.create
+        inner = []
+
+        def create(queryset, **fields):
+            if not inner:
+                inner.append(None)
+                inner[0] = Award.objects.grant(person, badge, tier=1)
+            return real(queryset, **fields)
+
+        monkeypatch.setattr(AwardQuerySet, "create", create)
+
+        Award.objects.grant(person, badge, tier=2)
+
+        badge.refresh_from_db()
+        assert inner[0] is not None
+        assert Award.objects.filter(user=person, badge=badge).count() == 2
+        assert badge.award_count == 1
 
     def test_a_new_tier_takes_the_choice_made_for_the_highest_earlier_one(
         self, badge, person
