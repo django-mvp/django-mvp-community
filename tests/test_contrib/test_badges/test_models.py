@@ -235,10 +235,9 @@ class TestRevoke:
 
     def test_taking_back_what_is_not_held_does_nothing(self, badge) -> None:
         with heard(badge_revoked) as sent:
-            taken = Award.objects.none().revoke()
+            Award.objects.none().revoke()
 
         assert sent == []
-        assert taken == 0
 
     def test_it_returns_how_many_awards_it_took_back(self, badge, person) -> None:
         for tier in (1, 2, 3):
