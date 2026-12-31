@@ -2,6 +2,7 @@
 
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
+from django.db import transaction
 from django.shortcuts import redirect
 from django.urls import reverse
 from django.utils.translation import gettext_lazy as _
@@ -71,17 +72,23 @@ class AwardChoiceView(LoginRequiredMixin, View):
             messages.warning(request, _("You do not hold that badge."))
             return redirect(page)
         on = request.POST.get("on") == "1"
-        if choice == "feature" and on:
-            people = PersonBadges(request.user)
-            if not people.can_feature_more:
-                messages.warning(
-                    request,
-                    _("You can feature %(limit)s badges. Stop featuring one first.")
-                    % {"limit": people.featured_limit},
-                )
-                return redirect(page)
         update, message = CHOICES[choice, on]
-        awards.update(**update)
+        if choice == "feature" and on:
+            # The person's awards are locked first, so a second request made at
+            # the same time counts after this one has committed.
+            with transaction.atomic():
+                list(Award.objects.select_for_update().filter(user=request.user))
+                people = PersonBadges(request.user)
+                if not people.can_feature_more:
+                    messages.warning(
+                        request,
+                        _("You can feature %(limit)s badges. Stop featuring one first.")
+                        % {"limit": people.featured_limit},
+                    )
+                    return redirect(page)
+                awards.update(**update)
+        else:
+            awards.update(**update)
         messages.success(request, message % {"badge": badge.display_name})
         return redirect(f"{page}#badge-{badge.slug}")
 

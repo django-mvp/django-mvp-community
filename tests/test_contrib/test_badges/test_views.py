@@ -354,6 +354,44 @@ class TestAwardChoiceView:
         assert levels(response) == [messages.WARNING]
         assert response.url == PAGE_URL
 
+    def test_the_limit_is_counted_after_locking_the_person_s_awards_in_a_transaction(
+        self, client, signed_in, define_badge, monkeypatch
+    ) -> None:
+        # SQLite ignores the lock, so the test asks for it: one call, made inside
+        # a transaction of its own, which opens a savepoint within the test's.
+        solo = define_badge("solo")
+        award(signed_in, solo)
+        depths = []
+        real = Award.objects.select_for_update
+
+        def locked(*args, **kwargs):
+            depths.append(len(connection.savepoint_ids))
+            return real(*args, **kwargs)
+
+        monkeypatch.setattr(Award.objects, "select_for_update", locked)
+        outside = len(connection.savepoint_ids)
+
+        client.post(choice_url("solo", "feature"), {"on": "1"})
+
+        assert depths == [outside + 1]
+        assert flags(signed_in, solo) == [(True, False)]
+
+    def test_no_lock_is_taken_to_hide_a_badge_or_for_one_that_is_not_held(
+        self, client, signed_in, define_badge, monkeypatch
+    ) -> None:
+        solo = define_badge("solo")
+        define_badge("other")
+        award(signed_in, solo)
+        calls = []
+        monkeypatch.setattr(
+            Award.objects, "select_for_update", lambda *a, **k: calls.append(1)
+        )
+
+        client.post(choice_url("solo", "hide"), {"on": "1"})
+        client.post(choice_url("other", "feature"), {"on": "1"})
+
+        assert calls == []
+
     def test_the_default_limit_is_three(self, client, signed_in, define_badge) -> None:
         rows = [define_badge(f"badge-{index}") for index in range(4)]
         for row in rows:
