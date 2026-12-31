@@ -168,3 +168,18 @@ name an object.
 **Revisit if**: staff need to award a badge for a particular object.
 
 **ADR:** none — a limit of the admin form.
+
+## D9 — A UUID-keyed user model is tested in a fresh interpreter
+
+**Decision**: the test that a person keyed by a UUID is awarded like any other starts a fresh
+interpreter whose settings name the UUID user model from the start, rather than using the
+`uuid_person` fixture.
+
+**Why**: the fixture switches `AUTH_USER_MODEL` after the models are imported, and `Award.user`
+already points at the model that was the user model then, so granting to the fixture's person raises
+"Must be User instance". A project with a UUID user model names it before its first migration, which
+is what the fresh interpreter does.
+
+**Revisit if**: the suite gains a way to import the models again under another user model.
+
+**ADR:** none — a test choice.

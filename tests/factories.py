@@ -64,3 +64,23 @@ class PushSubscriptionFactory(factory.django.DjangoModelFactory):
     )
     p256dh = P256DH
     auth = AUTH
+
+
+class BadgeFactory(factory.django.DjangoModelFactory):
+    """A badge staff created in the admin, which no code defines."""
+
+    class Meta:
+        model = "mvp_community_badges.Badge"
+
+    slug = factory.Sequence(lambda n: f"badge-{n}")
+    name = factory.Sequence(lambda n: f"Badge {n}")
+
+
+class AwardFactory(factory.django.DjangoModelFactory):
+    """One person holding the first tier of a badge."""
+
+    class Meta:
+        model = "mvp_community_badges.Award"
+
+    user = factory.SubFactory(UserFactory)
+    badge = factory.SubFactory(BadgeFactory)
