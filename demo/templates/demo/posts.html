@@ -1,0 +1,29 @@
+{% extends "page_view.html" %}
+{% load humanize %}
+{% block page.content %}
+  {% if request.user.is_authenticated %}
+    <c-card only><c-card.body>
+      <form method="post" action="{% url 'write_post' %}" class="flex flex-col gap-2 sm:flex-row">
+        {% csrf_token %}
+        <c-form.input name="title" placeholder="Title of your post" aria-label="Title of your post" maxlength="120" required class="w-full" only />
+        <c-button type="submit" variant="primary" text="Post" icon="posts" only />
+      </form>
+    </c-card.body></c-card>
+  {% endif %}
+  <c-card only><c-card.body tight>
+    <c-list only>
+      {% for post in posts %}
+        <c-list.row id="post-{{ post.pk }}" class="items-center" only>
+          {% firstof post.author.get_full_name post.author as name %}
+          <c-avatar placeholder="{{ name|make_list|first|upper }}" class="shrink-0" content_class="size-10 rounded-full bg-neutral text-neutral-content" only />
+          <div class="list-col-grow min-w-0">
+            <c-mvp.text tight class="font-medium break-words" only>{{ post.title }}</c-mvp.text>
+            <c-mvp.text muted tight size="sm" only>{{ name }} · {{ post.comment_count }} comment{{ post.comment_count|pluralize }} · {{ post.created|naturaltime }}</c-mvp.text>
+          </div>
+        </c-list.row>
+      {% empty %}
+        <c-list.row only><c-mvp.text muted tight only>No posts yet.</c-mvp.text></c-list.row>
+      {% endfor %}
+    </c-list>
+  </c-card.body></c-card>
+{% endblock page.content %}

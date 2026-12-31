@@ -9,9 +9,11 @@ from demo.views import (
     OverviewView,
     PeopleView,
     PersonView,
+    PostsView,
     PushPreviewView,
     SendNotificationView,
     SendPushView,
+    WritePostView,
 )
 from mvp_community.integrations.activity.views import ActivityFeedView
 
@@ -25,6 +27,8 @@ urlpatterns = [
     ),
     path("push-previews/", PushPreviewView.as_view(), name="push_preview"),
     path("push-previews/<str:key>/send/", SendPushView.as_view(), name="send_push"),
+    path("posts/", PostsView.as_view(), name="posts"),
+    path("posts/write/", WritePostView.as_view(), name="write_post"),
     path("people/", PeopleView.as_view(), name="people"),
     path("people/<int:pk>/", PersonView.as_view(), name="person"),
     path("groups/<int:pk>/", GroupView.as_view(), name="group"),

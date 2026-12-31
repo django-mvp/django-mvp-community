@@ -168,6 +168,7 @@ EASY_ICONS = {
             "activity.following": "bi bi-check2",
             "activity.unfollow": "bi bi-x-lg",
             "people": "bi bi-people",
+            "posts": "bi bi-file-earmark-text",
             "badges": "bi bi-award",
             "badges.secret": "bi bi-lock-fill",
             "badges.featured": "bi bi-star-fill",

@@ -3,7 +3,7 @@
 # Everything in the demo fails quietly: an unresolvable component renders empty
 # and a menu entry whose URL will not resolve is dropped from the tree.
 
-from datetime import datetime
+from datetime import datetime, timedelta
 
 import pytest
 from django.conf import settings
@@ -23,6 +23,7 @@ from post_office.models import STATUS, Email, EmailTemplate
 from push_notifications.models import WebPushDevice
 
 import demo.settings as demo_settings
+from demo.models import Post
 from mvp_community.integrations.push.subscriptions import (
     Browser,
     is_push_endpoint,
@@ -618,3 +619,57 @@ class TestDemoBadgeMeasures:
         result = badges.check(person, ["writer"])
 
         assert [a.badge.slug for a in result.awarded] == ["writer"]
+
+
+class TestPostsPage:
+    def test_it_lists_the_posts_newest_first(self, client, person) -> None:
+        now = timezone.now()
+        old = PostFactory(author=person, created=now - timedelta(days=3))
+        new = PostFactory(author=person, created=now - timedelta(days=1))
+        middle = PostFactory(author=person, created=now - timedelta(days=2))
+
+        response = client.get(reverse("posts"))
+
+        assert response.status_code == 200
+        assert list(response.context["posts"]) == [new, middle, old]
+
+    def test_the_sidebar_links_it(self, client, db) -> None:
+        page = client.get(reverse("posts")).content.decode()
+
+        sidebar = page.split('aria-label="Main navigation"', 1)[1]
+        sidebar = sidebar.split("</ul>", 1)[0]
+        assert f'href="{reverse("posts")}"' in sidebar
+
+
+class TestWritePost:
+    def test_a_signed_in_person_writes_a_post_and_earns_the_writer_badge(
+        self, client, signed_in, django_capture_on_commit_callbacks
+    ) -> None:
+        from mvp_community.contrib.badges.checker import BadgeChecker
+        from mvp_community.contrib.badges.models import Award
+
+        BadgeChecker().sync()
+
+        with django_capture_on_commit_callbacks(execute=True):
+            response = client.post(reverse("write_post"), {"title": "My first post"})
+
+        assert response.status_code == 302
+        assert response.url == reverse("posts")
+        assert Post.objects.get().author == signed_in
+        assert Award.objects.filter(user=signed_in, badge__slug="writer").exists()
+
+    def test_a_post_without_a_title_is_not_saved(self, client, signed_in) -> None:
+        response = client.post(reverse("write_post"), {"title": "  "})
+
+        assert response.status_code == 302
+        assert not Post.objects.exists()
+
+    def test_a_person_not_signed_in_is_sent_to_sign_in(self, client, db) -> None:
+        response = client.post(reverse("write_post"), {"title": "Hello"})
+
+        assert response.status_code == 302
+        assert response.url.startswith(SIGN_IN_URL)
+        assert not Post.objects.exists()
+
+    def test_a_get_is_refused(self, client, signed_in) -> None:
+        assert client.get(reverse("write_post")).status_code == 405
