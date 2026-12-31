@@ -9,4 +9,6 @@
   {% if notification_preferences_url %}<c-mvp_community.notifications.preferences_card />{% endif %}
   {% url "mvp_community_activity:following" as following_url %}
   {% if following_url %}<c-mvp_community.activity.following_card />{% endif %}
+  {% url "mvp_community_badges:mine" as badges_url %}
+  {% if badges_url %}<c-mvp_community.badges.account_card />{% endif %}
 {% endblock account.cards %}

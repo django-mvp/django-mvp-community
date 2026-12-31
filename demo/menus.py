@@ -18,6 +18,16 @@ AppMenu.extend(
             extra_context={"label": "People and groups", "icon": "people"},
         ),
         MenuItem(
+            name="posts",
+            view_name="posts",
+            extra_context={"label": "Posts", "icon": "posts"},
+        ),
+        MenuItem(
+            name="badges",
+            view_name="badges",
+            extra_context={"label": "Badges", "icon": "badges"},
+        ),
+        MenuItem(
             name="push_preview",
             view_name="push_preview",
             extra_context={"label": "Push previews", "icon": "push_preview"},

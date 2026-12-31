@@ -1,0 +1,60 @@
+{# @description One badge the signed-in person holds, as a row of the Badges page: its medal, name, tier, when it was earned, who awarded it by hand, what it was earned for, the progress to its next tier, and the actions that feature it on their profile or hide it. #}
+{# @prop entry:text | description:"The badge, as a person's earned badges give it." #}
+{# @prop can_feature:boolean | description:"Whether the person can feature one more badge." #}
+{# @prop limit:number | description:"How many badges a person can feature." #}
+{% load i18n %}
+<c-vars entry can_feature limit />
+{% with badge=entry.badge tier=entry.tier %}
+  {% url "mvp_community_badges:choice" badge.slug "feature" as feature_url %}
+  {% url "mvp_community_badges:choice" badge.slug "hide" as hide_url %}
+  <c-mvp.list.row id="badge-{{ badge.slug }}" label="{{ badge.display_name }}" class="items-start">
+    <c-mvp_community.badges.medal :icon="badge.display_icon" :variant="tier.variant" earned only />
+    <div class="list-col-grow min-w-0 flex flex-col gap-1">
+      <div class="flex flex-wrap items-center gap-2">
+        <span class="font-semibold break-words">{{ badge.display_name }}</span>
+        {% if tier and not tier.only %}<c-mvp_community.badges.tier :tier="tier" only />{% endif %}
+        {% if entry.times > 1 %}<c-badge size="sm" ghost class="tabular-nums" only>{% blocktrans with count=entry.times %}× {{ count }}{% endblocktrans %}</c-badge>{% endif %}
+        {% if entry.featured %}<c-badge size="sm" soft variant="primary" class="gap-1" only><c-icon name="badges.featured" only />{% trans "Featured" %}</c-badge>{% endif %}
+        {% if entry.hidden %}<c-badge size="sm" soft class="gap-1" only><c-icon name="badges.hidden" only />{% trans "Hidden" %}</c-badge>{% endif %}
+        {% if badge.secret %}<c-badge size="sm" outline class="gap-1" only><c-icon name="badges.secret" only />{% trans "Secret" %}</c-badge>{% endif %}
+      </div>
+      {% if badge.display_description %}<c-mvp.text muted tight size="sm" class="break-words" :text="badge.display_description" only />{% endif %}
+      <c-mvp.text muted tight size="xs" only>
+        {% if entry.awarded_by %}
+          {% blocktrans with date=entry.earned_at|date:"DATE_FORMAT" by=entry.awarded_by.get_full_name|default:entry.awarded_by %}Awarded by {{ by }} on {{ date }}{% endblocktrans %}
+        {% elif entry.times > 1 %}
+          {% blocktrans with date=entry.earned_at|date:"DATE_FORMAT" %}Last earned {{ date }}{% endblocktrans %}
+        {% else %}
+          {% blocktrans with date=entry.earned_at|date:"DATE_FORMAT" %}Earned {{ date }}{% endblocktrans %}
+        {% endif %}
+      </c-mvp.text>
+      {% if entry.earned_for %}
+        <c-mvp.text tight size="sm" class="break-words" only>
+          {% trans "For" %}
+          {% for thing in entry.earned_for %}{% if thing.get_absolute_url %}<c-link href="{{ thing.get_absolute_url }}" hover only>{{ thing }}</c-link>{% else %}{{ thing }}{% endif %}{% if not forloop.last %}, {% endif %}{% endfor %}
+        </c-mvp.text>
+      {% endif %}
+      {% if entry.next_tier %}
+        <div class="pt-1"><c-mvp_community.badges.progress :value="entry.value" :tier="entry.next_tier" only /></div>
+      {% endif %}
+      {# Each action submits one of these by its form attribute, with its choice as the button's value, so it works wherever the row draws its menu and with no script. #}
+      <form id="badge-{{ badge.slug }}-feature" method="post" action="{{ feature_url }}" hidden>{% csrf_token %}</form>
+      <form id="badge-{{ badge.slug }}-hide" method="post" action="{{ hide_url }}" hidden>{% csrf_token %}</form>
+    </div>
+    <c-slot name="actions">
+      {% if entry.featured %}
+        <c-mvp.list.row.action text="{% trans "Stop featuring" %}" icon="badges.unfeature" type="submit" form="badge-{{ badge.slug }}-feature" name="on" value="0" />
+      {% elif can_feature %}
+        <c-mvp.list.row.action text="{% trans "Feature on your profile" %}" icon="badges.featured" type="submit" form="badge-{{ badge.slug }}-feature" name="on" value="1" main />
+      {% else %}
+        {% blocktrans asvar full with limit=limit %}Feature on your profile ({{ limit }} already featured){% endblocktrans %}
+        <c-mvp.list.row.action text="{{ full }}" icon="badges.featured" type="submit" form="badge-{{ badge.slug }}-feature" name="on" value="1" />
+      {% endif %}
+      {% if entry.hidden %}
+        <c-mvp.list.row.action text="{% trans "Show on your profile" %}" icon="badges.show" type="submit" form="badge-{{ badge.slug }}-hide" name="on" value="0" />
+      {% else %}
+        <c-mvp.list.row.action text="{% trans "Hide from your profile" %}" icon="badges.hidden" type="submit" form="badge-{{ badge.slug }}-hide" name="on" value="1" />
+      {% endif %}
+    </c-slot>
+  </c-mvp.list.row>
+{% endwith %}

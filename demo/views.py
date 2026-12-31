@@ -6,6 +6,7 @@ from django.contrib import messages
 from django.contrib.auth import get_user_model
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.contrib.auth.models import Group
+from django.db.models import Count
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse
@@ -19,6 +20,7 @@ from generic_notifications.registry import registry
 from mvp.views import MVPTemplateView
 from push_notifications.models import WebPushDevice
 
+from demo.models import Post
 from demo.notifications import ReplyReceived
 from demo.push_samples import SAMPLES
 from mvp_community.integrations.activity.views import ActivityFeedView
@@ -217,3 +219,48 @@ class SendPushView(LoginRequiredMixin, View):
             "Browsers with push turned on show it now.",
         )
         return redirect(f"{reverse('push_preview')}#{key}")
+
+
+class PostsView(MVPTemplateView):
+    """The demo's posts, newest first, and a form to write one.
+
+    The Writer badge counts a person's posts, so writing one here earns it live.
+    """
+
+    template_name = "demo/posts.html"
+    page_title = "Posts"
+    page_lead = "Write a post to earn the Writer badge."
+    breadcrumbs = [{"text": "Posts"}]
+
+    def get_context_data(self, **kwargs):
+        """Add the newest posts, each with how many comments it has."""
+        context = super().get_context_data(**kwargs)
+        context["posts"] = (
+            Post.objects.select_related("author")
+            .annotate(comment_count=Count("comments"))
+            .order_by("-created")[:20]
+        )
+        return context
+
+
+class WritePostView(LoginRequiredMixin, View):
+    """Save a post for the signed-in person, then go back to the Posts page."""
+
+    http_method_names = ["post"]
+
+    def post(self, request):
+        """Save the post, unless it has no title.
+
+        Args:
+            request: The POST request, with the post's ``title``.
+
+        Returns:
+            A redirect to the Posts page.
+        """
+        title = request.POST.get("title", "").strip()[:120]
+        if title:
+            Post.objects.create(author=request.user, title=title)
+            messages.success(request, "Posted.")
+        else:
+            messages.warning(request, "Give the post a title.")
+        return redirect("posts")

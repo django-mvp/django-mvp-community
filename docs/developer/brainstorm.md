@@ -6,8 +6,8 @@ ratified decision.
 ## What the package is
 
 The django-mvp layer around established packages for notifications, push,
-reminders, email and activity feeds: templates, Cotton components, menu entries,
-Account Center pages and settings. Code is limited to the helpers that connect
+reminders, email, activity feeds and badges: templates, Cotton components,
+menu entries, Account Center pages and settings. Code is limited to the helpers that connect
 one package to another.
 
 ## Shape
@@ -17,9 +17,11 @@ one package to another.
   - `notifications`: notifications, web push and reminders
   - `mail`: translated email templates, digests, one-click unsubscribe, a delivery log
   - `activity`: an activity feed and a follow button
+  - `badges`: badges people earn, as an app of the package's own
   - `sharecards`: generated preview images for shared links
   - `comments`, later
-- No models of its own. Code that imports an extra's package lives in a module
+- No models of its own, except for a feature no maintained package provides,
+  which is its own app. Code that imports an extra's package lives in a module
   of its own, imported by the project when it wants that feature, as django-mvp's
   integrations are.
 

@@ -1,0 +1,53 @@
+{# @description One badge on the page of every badge: its medal, name, what it takes, its tiers, and how many people earned it. A secret badge the viewer has not earned shows only a lock, the words "Secret badge" and how many earned it. #}
+{# @prop badge:text | description:"The badge." #}
+{# @prop held:text | description:"The viewer's highest tier of it, as a badge's tiers give it, or nothing when they have not earned it." #}
+{% load i18n %}
+<c-vars badge held />
+{% firstof held.variant "primary" as colour %}
+{% if badge.award_count %}
+  {% blocktrans count count=badge.award_count asvar earned_by %}Earned by {{ count }} person{% plural %}Earned by {{ count }} people{% endblocktrans %}
+{% else %}
+  {% trans "Not earned yet" as earned_by %}
+{% endif %}
+{% if badge.secret and not held %}
+  <c-card class="h-full" data-locked="true" only>
+    <c-card.body class="h-full">
+      <div class="flex items-center gap-4">
+        <c-mvp_community.badges.medal locked only />
+        <h2 class="text-lg font-semibold leading-snug m-0">{% trans "Secret badge" %}</h2>
+      </div>
+      <span class="inline-flex items-center gap-1 pt-1 text-sm text-base-content/60" data-count="{{ badge.award_count }}"><c-icon name="people" only />{{ earned_by }}</span>
+    </c-card.body>
+  </c-card>
+{% else %}
+  <c-card id="badge-{{ badge.slug }}" class="h-full" data-held="{{ held.number }}" only>
+    <c-card.body class="h-full">
+      <div class="flex items-start gap-4">
+        <c-mvp_community.badges.medal :icon="badge.display_icon" :variant="colour" :earned="held" only />
+        <div class="min-w-0 flex-1 flex flex-col gap-1">
+          <h2 class="text-lg font-semibold leading-snug m-0 break-words">{{ badge.display_name }}</h2>
+          {% if badge.display_description %}<c-mvp.text muted tight size="sm" class="break-words" :text="badge.display_description" only />{% endif %}
+        </div>
+      </div>
+      {% if badge.tiers|length > 1 %}
+        <ul class="flex flex-wrap gap-2" aria-label="{% trans "Tiers" %}">
+          {% for tier in badge.tiers %}
+            {% if held and tier.number <= held.number %}
+              <li data-tier="{{ tier.number }}" data-reached="true"><c-mvp_community.badges.tier :tier="tier" threshold only /><span class="sr-only"> {% trans "Reached" %}</span></li>
+            {% else %}
+              <li data-tier="{{ tier.number }}" data-reached="false"><c-mvp_community.badges.tier :tier="tier" threshold outline only /></li>
+            {% endif %}
+          {% endfor %}
+        </ul>
+      {% endif %}
+      <div class="flex flex-wrap items-center justify-between gap-2 pt-1 text-sm">
+        <span class="inline-flex items-center gap-1 text-base-content/60" data-count="{{ badge.award_count }}">
+          <c-icon name="people" only />{{ earned_by }}
+        </span>
+        {% if held %}
+          <c-badge size="sm" soft variant="success" class="gap-1" only><c-icon name="badges.earned" only />{% if held.shown %}{% blocktrans with tier=held.name %}You have {{ tier }}{% endblocktrans %}{% else %}{% trans "You have it" %}{% endif %}</c-badge>
+        {% endif %}
+      </div>
+    </c-card.body>
+  </c-card>
+{% endif %}

@@ -1,11 +1,12 @@
 # AGENTS.md — Agent configuration for django-mvp-community
 
-Notifications, mail and activity pages for django-mvp projects, built on established Django packages
+Notifications, mail, activity and badges pages for django-mvp projects, built on established Django packages where one exists
 
-Each extra is built on established Django packages: notifications, push
+Each extra but badges is built on established Django packages: notifications, push
 and reminders on django-generic-notifications, django-push-notifications and
 django-celery-beat, mail on django-post-office and django-anymail, activity on
-django-activity-stream, and share cards on Playwright. This package supplies the
+django-activity-stream, and share cards on Playwright. Badges, which no maintained
+package provides, are an app of the package's own. This package supplies the
 templates, components, menu entries, Account Center pages and settings around
 them, plus the few helpers that connect one package to another.
 

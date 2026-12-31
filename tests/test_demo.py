@@ -3,16 +3,20 @@
 # Everything in the demo fails quietly: an unresolvable component renders empty
 # and a menu entry whose URL will not resolve is dropped from the tree.
 
+from datetime import datetime, timedelta
+
 import pytest
 from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.contrib.sites.models import Site
 from django.core import mail
 from django.core.management import CommandError, call_command
+from django.db import transaction
 from django.shortcuts import resolve_url
 from django.test import override_settings
 from django.urls import reverse
-from django.utils import translation
+from django.utils import timezone, translation
+from easy_icons import icon
 from generic_notifications.models import NotificationFrequencyPreference
 from generic_notifications.registry import registry
 from post_office import mail as post_office_mail
@@ -20,11 +24,13 @@ from post_office.models import STATUS, Email, EmailTemplate
 from push_notifications.models import WebPushDevice
 
 import demo.settings as demo_settings
+from demo.models import Comment, Post
+from mvp_community.contrib.badges.models import Award, Badge, Progress
 from mvp_community.integrations.push.subscriptions import (
     Browser,
     is_push_endpoint,
 )
-from tests.factories import PushSubscriptionFactory
+from tests.factories import CommentFactory, PostFactory, PushSubscriptionFactory
 
 # The address a page guarded by LoginRequiredMixin sends an anonymous visitor to.
 SIGN_IN_URL = resolve_url(settings.LOGIN_URL)
@@ -516,3 +522,314 @@ class TestSeedPushPreviews:
             notification_type="appointment_reminder",
         )
         assert stored.frequency == "daily"
+
+
+# The icon names the badges components draw, which a project's EASY_ICONS must
+# hold or drawing one raises.
+BADGES_APP_ICONS = [
+    "badges",
+    "badges.secret",
+    "badges.featured",
+    "badges.unfeature",
+    "badges.hidden",
+    "badges.show",
+    "badges.earned",
+]
+
+
+@pytest.mark.django_db
+class TestDemoPostsAndComments:
+    def test_a_post_and_a_comment_are_saved_and_valid(self) -> None:
+        post = PostFactory()
+        comment = CommentFactory(post=post)
+
+        post.full_clean()
+        comment.full_clean()
+        assert comment.post == post
+
+
+class TestDemoBadgeDefinitions:
+    def test_each_badge_has_its_own_slug(self) -> None:
+        from mvp_community.contrib import badges
+
+        slugs = [definition.slug for definition in badges.registry.all()]
+
+        assert slugs
+        assert len(slugs) == len(set(slugs))
+
+    def test_every_icon_a_badge_or_the_app_draws_is_registered(self) -> None:
+        from mvp_community.contrib import badges
+
+        names = {d.icon for d in badges.registry.all()} | set(BADGES_APP_ICONS)
+        failures = []
+        for name in sorted(names):
+            try:
+                icon(name)
+            except Exception as error:
+                failures.append(f"{name}: {error}")
+
+        assert failures == []
+
+
+@pytest.mark.django_db
+class TestDemoBadgeMeasures:
+    @pytest.fixture
+    def definitions(self):
+        from mvp_community.contrib import badges
+
+        return {d.slug: d for d in badges.registry.all()}
+
+    def test_the_writer_counts_the_persons_posts(self, definitions, person) -> None:
+        PostFactory.create_batch(2, author=person)
+        PostFactory()
+
+        assert definitions["writer"].measure(person) == 2
+
+    def test_the_commenter_counts_comments_on_other_peoples_posts(
+        self, definitions, person
+    ) -> None:
+        CommentFactory.create_batch(2, author=person)
+        CommentFactory(author=person, post=PostFactory(author=person))
+
+        assert definitions["commenter"].measure(person) == 2
+
+    def test_the_night_owl_counts_posts_written_in_the_small_hours(
+        self, definitions, person
+    ) -> None:
+        night = timezone.make_aware(datetime(2026, 1, 5, 2, 0))
+        day = timezone.make_aware(datetime(2026, 1, 5, 14, 0))
+        PostFactory(author=person, created=night)
+        PostFactory(author=person, created=day)
+
+        assert definitions["night-owl"].measure(person) == 1
+        assert definitions["night-owl"].secret
+
+    def test_a_popular_post_has_three_comments(self, definitions, person) -> None:
+        popular = PostFactory(author=person)
+        CommentFactory.create_batch(3, post=popular)
+        CommentFactory.create_batch(2, post=PostFactory(author=person))
+
+        assert list(definitions["popular-post"].objects(person)) == [popular]
+
+    def test_well_connected_counts_what_the_person_follows(
+        self, definitions, person, make_follow
+    ) -> None:
+        make_follow(person, PostFactory().author)
+        make_follow(person, PostFactory().author)
+        make_follow(PostFactory().author, person)
+
+        assert definitions["well-connected"].measure(person) == 2
+
+    def test_well_discussed_counts_comments_on_the_persons_posts(
+        self, definitions, person
+    ) -> None:
+        mine = PostFactory(author=person)
+        CommentFactory.create_batch(2, post=mine)
+        CommentFactory(post=PostFactory())
+
+        assert definitions["well-discussed"].measure(person) == 2
+
+    def test_thread_starter_counts_the_other_people_who_commented(
+        self, definitions, person
+    ) -> None:
+        mine = PostFactory(author=person)
+        talker = CommentFactory(post=mine).author
+        CommentFactory(post=mine, author=talker)
+        CommentFactory(post=mine)
+        CommentFactory(post=mine, author=person)
+
+        assert definitions["thread-starter"].measure(person) == 2
+
+    def test_the_writer_is_awarded_by_the_real_checker(self, person) -> None:
+        from mvp_community.contrib import badges
+        from mvp_community.contrib.badges.checker import BadgeChecker
+
+        BadgeChecker().sync()
+        PostFactory(author=person)
+
+        result = badges.check(person, ["writer"])
+
+        assert [a.badge.slug for a in result.awarded] == ["writer"]
+
+
+class TestPostsPage:
+    def test_it_lists_the_posts_newest_first(self, client, person) -> None:
+        now = timezone.now()
+        old = PostFactory(author=person, created=now - timedelta(days=3))
+        new = PostFactory(author=person, created=now - timedelta(days=1))
+        middle = PostFactory(author=person, created=now - timedelta(days=2))
+
+        response = client.get(reverse("posts"))
+
+        assert response.status_code == 200
+        assert list(response.context["posts"]) == [new, middle, old]
+
+    def test_the_sidebar_links_it(self, client, db) -> None:
+        page = client.get(reverse("posts")).content.decode()
+
+        sidebar = page.split('aria-label="Main navigation"', 1)[1]
+        sidebar = sidebar.split("</ul>", 1)[0]
+        assert f'href="{reverse("posts")}"' in sidebar
+
+
+class TestWritePost:
+    def test_a_signed_in_person_writes_a_post_and_earns_the_writer_badge(
+        self, client, signed_in, django_capture_on_commit_callbacks
+    ) -> None:
+        from mvp_community.contrib.badges.checker import BadgeChecker
+
+        BadgeChecker().sync()
+
+        with django_capture_on_commit_callbacks(execute=True):
+            response = client.post(reverse("write_post"), {"title": "My first post"})
+
+        assert response.status_code == 302
+        assert response.url == reverse("posts")
+        assert Post.objects.get().author == signed_in
+        assert Award.objects.filter(user=signed_in, badge__slug="writer").exists()
+
+    def test_a_post_without_a_title_is_not_saved(self, client, signed_in) -> None:
+        response = client.post(reverse("write_post"), {"title": "  "})
+
+        assert response.status_code == 302
+        assert not Post.objects.exists()
+
+    def test_a_person_not_signed_in_is_sent_to_sign_in(self, client, db) -> None:
+        response = client.post(reverse("write_post"), {"title": "Hello"})
+
+        assert response.status_code == 302
+        assert response.url.startswith(SIGN_IN_URL)
+        assert not Post.objects.exists()
+
+    def test_a_get_is_refused(self, client, signed_in) -> None:
+        assert client.get(reverse("write_post")).status_code == 405
+
+
+@pytest.fixture(scope="class")
+def seeded_badges(django_db_setup, django_db_blocker):
+    # One seed for every test of a class that only reads what it made, rolled
+    # back when the class ends.
+    with (
+        django_db_blocker.unblock(),
+        override_settings(DEBUG=True),
+        transaction.atomic(),
+    ):
+        call_command("seed_badges", verbosity=0)
+        yield
+        transaction.set_rollback(True)
+
+
+def count_everything() -> dict[str, int]:
+    return {
+        model.__name__: model.objects.count()
+        for model in (get_user_model(), Post, Comment, Badge, Award, Progress)
+    }
+
+
+@pytest.mark.django_db
+@pytest.mark.usefixtures("seeded_badges")
+class TestSeedBadges:
+    @pytest.fixture
+    def regular(self, django_user_model):
+        return django_user_model.objects.get(email="regular.user@example.com")
+
+    def test_the_writer_badge_is_held_at_all_three_tiers_and_hidden(
+        self, regular
+    ) -> None:
+        writer = Award.objects.filter(user=regular, badge__slug="writer")
+
+        assert sorted(writer.values_list("tier", flat=True)) == [1, 2, 3]
+        assert set(writer.values_list("hidden", flat=True)) == {True}
+
+    def test_other_badges_are_held_at_one_or_two_tiers(self, regular) -> None:
+        commenter = Award.objects.filter(user=regular, badge__slug="commenter")
+        night_owl = Award.objects.filter(user=regular, badge__slug="night-owl")
+
+        assert sorted(commenter.values_list("tier", flat=True)) == [1, 2]
+        assert night_owl.count() == 1
+        assert night_owl.get().badge.secret
+
+    def test_two_badges_are_featured(self, regular) -> None:
+        featured = Award.objects.filter(user=regular, featured=True)
+
+        assert {a.badge.slug for a in featured} == {"founding-member", "commenter"}
+
+    def test_the_popular_post_badge_is_earned_for_three_posts(self, regular) -> None:
+        popular = Award.objects.filter(user=regular, badge__slug="popular-post")
+
+        posts = [award.earned_for for award in popular]
+        assert len(posts) == 3
+        assert {post.comments.count() >= 3 for post in posts} == {True}
+
+    def test_a_badge_made_in_the_admin_is_awarded_by_staff(self, regular) -> None:
+        award = Award.objects.get(user=regular, badge__slug="founding-member")
+
+        assert award.badge.origin == Badge.Origin.ADMIN
+        assert award.by_hand
+        assert award.awarded_by.email == "staff.user@example.com"
+
+    def test_three_badges_are_started_and_not_earned(self, regular) -> None:
+        started = Progress.objects.filter(user=regular, value__gt=0).exclude(
+            badge__awards__user=regular
+        )
+
+        assert started.count() == 3
+        assert {p.badge.secret for p in started} == {False}
+
+    def test_the_second_person_holds_and_has_started_nothing(
+        self, django_user_model
+    ) -> None:
+        second = django_user_model.objects.get(email="regular.user2@example.com")
+
+        assert not Award.objects.filter(user=second).exists()
+        assert not Progress.objects.filter(user=second).exists()
+
+    def test_staff_can_manage_badges_awards_and_progress_in_the_admin(
+        self, django_user_model
+    ) -> None:
+        staff = django_user_model.objects.get(email="staff.user@example.com")
+
+        assert staff.is_staff
+        assert not staff.is_superuser
+        for action in ("add", "change", "delete"):
+            for model in ("badge", "award", "progress"):
+                assert staff.has_perm(f"mvp_community_badges.{action}_{model}")
+
+    def test_running_it_again_leaves_the_same_data(self) -> None:
+        before = count_everything()
+
+        with override_settings(DEBUG=True):
+            call_command("seed_badges", verbosity=0)
+
+        assert count_everything() == before
+
+
+@pytest.mark.django_db
+class TestSeedBadgesRefusal:
+    def test_it_refuses_unless_debug_is_on(self, settings) -> None:
+        settings.DEBUG = False
+
+        with pytest.raises(CommandError):
+            call_command("seed_badges", verbosity=0)
+
+        assert not Badge.objects.filter(slug="founding-member").exists()
+
+
+class TestBadgesPage:
+    def test_the_sidebar_links_it(self, client, db) -> None:
+        page = client.get(reverse("posts")).content.decode()
+
+        sidebar = page.split('aria-label="Main navigation"', 1)[1]
+        sidebar = sidebar.split("</ul>", 1)[0]
+        assert f'href="{reverse("badges")}"' in sidebar
+
+    def test_anyone_can_open_it_and_it_lists_the_demos_badges(self, client, db) -> None:
+        from mvp_community.contrib.badges.checker import BadgeChecker
+
+        BadgeChecker().sync()
+
+        response = client.get(reverse("badges"))
+
+        listed = {badge.slug for badge in response.context["page_obj"]}
+        assert response.status_code == 200
+        assert {"writer", "commenter"} <= listed

@@ -153,6 +153,8 @@ django-generic-notifications registers an Email channel, a "System Message" noti
 
 Email notifications are sent through Django's own email settings, so configure `EMAIL_BACKEND` before sending any. With the mail extra that is the django-post-office backend.
 
+The badges app adds one type of its own when it is installed: "Badge earned", sent to a person when they earn a badge. It appears on the preferences page like the types you declare. See [Notify a person of a badge they earned](badges.md#notify-a-person-of-a-badge-they-earned).
+
 ## Declare a notification type
 
 A person chooses notifications by type, so each kind of notification your project sends is a type. Declare each one with django-generic-notifications' `register` decorator, in a module your app imports when it starts, such as from `AppConfig.ready()`:

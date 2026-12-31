@@ -21,16 +21,17 @@ _Avoid_: widget, partial, include, block.
 
 **Extra**:
 A feature a host project installs on request, named at install time:
-`notifications`, `push`, `mail`, `activity` or `sharecards`. An extra brings the
+`notifications`, `push`, `mail`, `activity`, `badges` or `sharecards`. An extra brings the
 packages its feature is built on. Nothing in the base install depends on one.
 _Avoid_: plugin, module, add-on.
 
 **Integration module**:
 A Python module in this package that imports an extra's packages. A host
 project imports it only when it uses that extra, so the base install never
-imports a package it may not have. Each extra with code of its own has one,
-named `mvp_community.integrations.<extra>`, as a module or a package. The mail
-extra has none: it is settings alone. Nothing outside
+imports a package it may not have. Each extra whose code imports its packages
+has one, named `mvp_community.integrations.<extra>`, as a module or a package.
+The mail extra has none: it is settings alone. Nor has the badges extra, whose
+code is its own app, `mvp_community.contrib.badges`. Nothing outside
 `mvp_community.integrations` imports an extra's packages.
 _Avoid_: adapter, backend.
 
@@ -136,8 +137,9 @@ _Avoid_: score, points, completion.
 ## Terms deliberately not used
 
 **Engine**: implies this package decides who is notified, when, or how. It
-does not. The packages it builds on do, and this package presents their
-results.
+does not, with one exception: the "Badge earned" notification the badges app
+sends to a person who earns a badge. The packages it builds on do the rest, and
+this package presents their results.
 
 **Real-time**, **live**: imply websockets or server-sent events. Counts here
 refresh by polling.

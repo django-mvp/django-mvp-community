@@ -74,6 +74,19 @@ from django.contrib.auth.models import Group
 registry.register(get_user_model(), Group)
 ```
 
+### Keep a registered model from being followed
+
+Registering a model lets anyone signed in follow any object of it by its number, through the follow routes. When a model is registered only so an entry can name it, and its objects are not for everyone to see, add it to `NotFollowable` in `mvp_community.integrations.activity.followable`, in the same module that registers it:
+
+```python
+from mvp_community.integrations.activity.followable import NotFollowable
+
+registry.register(Invoice)
+NotFollowable.add(Invoice)
+```
+
+The four follow routes (`FollowRoutePattern` builds them from django-activity-stream's own) then match no address for that model, so they answer "not found", and so does the follow control. Entries that name an object of the model are recorded and shown as before. The badges app does this for `Badge`.
+
 ## Record activity
 
 Record each thing that happens with django-activity-stream's `action.send`:
@@ -87,6 +100,8 @@ action.send(request.user, verb="finished", target=lesson, public=True)
 A feed and recent activity show activity recorded as public, which is the default. Activity recorded with `public=False` appears in no feed. Hiding activity about an object from people who may not see it is your project's decision: record it as not public.
 
 Activity whose actor, target or action object has since been deleted is not shown.
+
+The badges app records one entry of its own when it is installed, with the verb `earned`, each time a person earns a badge that is not secret. See [See a badge earned in the feed](badges.md#see-a-badge-earned-in-the-feed).
 
 ## Link names to pages
 
@@ -260,7 +275,7 @@ The following page is in the `mvp_community_activity` namespace. django-activity
 | Name | Address | What it does |
 |---|---|---|
 | `mvp_community_activity:following` | `account/following/` | `FollowingView`: the signed-in person's follows, newest first, 20 to a page. A signed-out visitor is sent to sign in. |
-| `mvp_community_activity:follow_control` | `activity/control/<content_type_id>/<object_id>/` | `FollowControlView`: draws one object's follow control alone. A signed-out visitor is sent to sign in, and a model not registered with django-activity-stream is not found. Its `next` parameter is used when it is an address on your site. |
+| `mvp_community_activity:follow_control` | `activity/control/<content_type_id>/<object_id>/` | `FollowControlView`: draws one object's follow control alone. A signed-out visitor is sent to sign in, and a model not registered with django-activity-stream, or a badge, is not found. Its `next` parameter is used when it is an address on your site. |
 | `actstream_follow` | `activity/follow/<content_type_id>/<object_id>/` | Follows the object, recording what it does. |
 | `actstream_follow_all` | `activity/follow_all/<content_type_id>/<object_id>/` | Follows the object, recording what it does and what happens to it. |
 | `actstream_unfollow` | `activity/unfollow/<content_type_id>/<object_id>/` | Stops following the object. |
