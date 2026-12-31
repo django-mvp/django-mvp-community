@@ -6,10 +6,13 @@ from datetime import timedelta
 from pathlib import Path
 
 import pytest
+from bs4 import BeautifulSoup
+from django.contrib import messages
+from django.contrib.messages import get_messages
 from django.db import connection
 from django.shortcuts import resolve_url
 from django.test.utils import CaptureQueriesContext
-from django.urls import reverse
+from django.urls import NoReverseMatch, reverse
 from django.utils import timezone
 
 from demo.models import Post
@@ -29,6 +32,23 @@ def award(person, badge, tier=1, days_ago=0, obj=None, **fields):
     fields["awarded_at"] = timezone.now() - timedelta(days=days_ago)
     Award.objects.filter(pk=given.pk).update(**fields)
     return given
+
+
+def choice_url(slug, choice):
+    return reverse("mvp_community_badges:choice", args=[slug, choice])
+
+
+def levels(response):
+    return [message.level for message in get_messages(response.wsgi_request)]
+
+
+def flags(person, badge):
+    """Return (featured, hidden) of each of the person's awards of the badge."""
+    return list(
+        Award.objects.filter(user=person, badge=badge)
+        .order_by("tier")
+        .values_list("featured", "hidden")
+    )
 
 
 def links_in(markup: str) -> list[str]:
@@ -268,3 +288,195 @@ class TestBadgesPageOverrides:
 
         assert 'data-override="badges_account_card"' in page
         assert PAGE_URL not in links_in(page.split('id="account-center-cards"', 1)[1])
+
+
+class TestAwardChoiceView:
+    def test_featuring_a_held_badge_features_every_award_of_it(
+        self, client, signed_in, define_badge
+    ) -> None:
+        ladder = define_badge("ladder", tiers=LADDER)
+        award(signed_in, ladder, tier=1)
+        award(signed_in, ladder, tier=2)
+
+        response = client.post(choice_url("ladder", "feature"), {"on": "1"})
+
+        assert response.status_code == 302
+        assert response.url == f"{PAGE_URL}#badge-ladder"
+        assert flags(signed_in, ladder) == [(True, False), (True, False)]
+        assert levels(response) == [messages.SUCCESS]
+
+    def test_a_person_at_the_limit_cannot_feature_another(
+        self, client, signed_in, define_badge, settings
+    ) -> None:
+        settings.MVP_COMMUNITY_BADGES = {"featured_limit": 2}
+        first = define_badge("first")
+        second = define_badge("second")
+        third = define_badge("third")
+        award(signed_in, first, featured=True)
+        award(signed_in, second, featured=True)
+        award(signed_in, third)
+
+        response = client.post(choice_url("third", "feature"), {"on": "1"})
+
+        assert flags(signed_in, third) == [(False, False)]
+        assert levels(response) == [messages.WARNING]
+        assert response.url == PAGE_URL
+
+    def test_the_default_limit_is_three(self, client, signed_in, define_badge) -> None:
+        rows = [define_badge(f"badge-{index}") for index in range(4)]
+        for row in rows:
+            award(signed_in, row)
+
+        for row in rows:
+            client.post(choice_url(row.slug, "feature"), {"on": "1"})
+
+        held = Award.objects.filter(user=signed_in, featured=True)
+        assert held.count() == 3
+
+    def test_stopping_featuring_takes_a_badge_off_the_profile(
+        self, client, signed_in, define_badge
+    ) -> None:
+        solo = define_badge("solo")
+        award(signed_in, solo, featured=True)
+
+        response = client.post(choice_url("solo", "feature"), {"on": "0"})
+
+        assert flags(signed_in, solo) == [(False, False)]
+        assert levels(response) == [messages.SUCCESS]
+
+    def test_anything_but_one_turns_the_choice_off(
+        self, client, signed_in, define_badge
+    ) -> None:
+        solo = define_badge("solo")
+        award(signed_in, solo, featured=True)
+
+        client.post(choice_url("solo", "feature"))
+
+        assert flags(signed_in, solo) == [(False, False)]
+
+    def test_hiding_a_badge_also_stops_featuring_it(
+        self, client, signed_in, define_badge
+    ) -> None:
+        solo = define_badge("solo")
+        award(signed_in, solo, featured=True)
+
+        response = client.post(choice_url("solo", "hide"), {"on": "1"})
+
+        assert flags(signed_in, solo) == [(False, True)]
+        assert levels(response) == [messages.SUCCESS]
+
+    def test_featuring_a_hidden_badge_shows_it_again(
+        self, client, signed_in, define_badge
+    ) -> None:
+        solo = define_badge("solo")
+        award(signed_in, solo, hidden=True)
+
+        client.post(choice_url("solo", "feature"), {"on": "1"})
+
+        assert flags(signed_in, solo) == [(True, False)]
+
+    def test_showing_a_hidden_badge_again_keeps_it_unfeatured(
+        self, client, signed_in, define_badge
+    ) -> None:
+        solo = define_badge("solo")
+        award(signed_in, solo, hidden=True)
+
+        response = client.post(choice_url("solo", "hide"), {"on": "0"})
+
+        assert flags(signed_in, solo) == [(False, False)]
+        assert levels(response) == [messages.SUCCESS]
+
+    def test_a_choice_leaves_other_people_and_other_badges_alone(
+        self, client, signed_in, define_badge
+    ) -> None:
+        solo = define_badge("solo")
+        other = define_badge("other")
+        someone = UserFactory()
+        award(signed_in, solo)
+        award(signed_in, other)
+        award(someone, solo)
+
+        client.post(choice_url("solo", "feature"), {"on": "1"})
+
+        assert flags(someone, solo) == [(False, False)]
+        assert flags(signed_in, other) == [(False, False)]
+
+    def test_a_badge_that_cannot_be_changed_gets_one_answer(
+        self, client, signed_in, define_badge
+    ) -> None:
+        unheld = define_badge("unheld")
+        gone = define_badge("gone")
+        award(signed_in, gone)
+        gone.enabled = False
+        gone.save()
+        someone = UserFactory()
+        Award.objects.grant(someone, unheld)
+
+        responses, answered = [], []
+        for slug in ("unheld", "gone", "no-such-badge"):
+            responses.append(client.post(choice_url(slug, "feature"), {"on": "1"}))
+            answered.append(client.get(PAGE_URL).context["messages"])
+
+        assert {(r.status_code, r.url) for r in responses} == {(302, PAGE_URL)}
+        assert [[m.level for m in shown] for shown in answered] == [
+            [messages.WARNING]
+        ] * 3
+        assert flags(signed_in, gone) == [(False, False)]
+        assert flags(someone, unheld) == [(False, False)]
+
+    def test_a_get_changes_nothing(self, client, signed_in, define_badge) -> None:
+        solo = define_badge("solo")
+        award(signed_in, solo)
+
+        response = client.get(choice_url("solo", "feature") + "?on=1")
+
+        assert response.status_code == 405
+        assert flags(signed_in, solo) == [(False, False)]
+
+    def test_a_person_not_signed_in_is_sent_to_sign_in_and_nothing_changes(
+        self, client, person, define_badge
+    ) -> None:
+        solo = define_badge("solo")
+        award(person, solo)
+
+        response = client.post(choice_url("solo", "feature"), {"on": "1"})
+
+        assert response.status_code == 302
+        assert response.url.startswith(resolve_url("account_login"))
+        assert flags(person, solo) == [(False, False)]
+
+    def test_only_feature_and_hide_are_choices(self, signed_in) -> None:
+        assert choice_url("solo", "feature")
+        assert choice_url("solo", "hide")
+        with pytest.raises(NoReverseMatch):
+            choice_url("solo", "delete")
+
+    @pytest.mark.parametrize(
+        ("fields", "limit", "choice", "value"),
+        [
+            ({}, 3, "feature", "1"),
+            ({}, 0, "feature", "1"),
+            ({"featured": True}, 3, "feature", "0"),
+            ({}, 3, "hide", "1"),
+            ({"hidden": True}, 3, "hide", "0"),
+        ],
+    )
+    def test_each_choice_is_a_button_whose_form_posts_it_with_the_value_on_the_button(
+        self, client, signed_in, define_badge, settings, fields, limit, choice, value
+    ) -> None:
+        settings.MVP_COMMUNITY_BADGES = {"featured_limit": limit}
+        award(signed_in, define_badge("solo"), **fields)
+
+        row = BeautifulSoup(client.get(PAGE_URL).content, "html.parser").find(
+            id="badge-solo"
+        )
+
+        buttons = [
+            button
+            for button in row.find_all("button", attrs={"form": True})
+            if button["name"] == "on"
+            and row.find("form", id=button["form"])["action"]
+            == choice_url("solo", choice)
+        ]
+        assert [button["value"] for button in buttons] == [value]
+        assert buttons[0]["type"] == "submit"

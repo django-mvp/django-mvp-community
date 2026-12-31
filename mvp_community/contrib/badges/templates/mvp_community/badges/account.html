@@ -17,9 +17,11 @@
         </c-slot>
         <c-card only><c-card.body tight>
           <c-list only>
-            {% for entry in mine.earned %}
-              <c-mvp_community.badges.award_row :entry="entry" only />
-            {% endfor %}
+            {% with can_feature=mine.can_feature_more limit=mine.featured_limit %}
+              {% for entry in mine.earned %}
+                <c-mvp_community.badges.award_row :entry="entry" :can_feature="can_feature" :limit="limit" only />
+              {% endfor %}
+            {% endwith %}
           </c-list>
         </c-card.body></c-card>
       </c-mvp.section>
