@@ -138,7 +138,7 @@ package it would build on has a stable release line.
 
 ### R10 — Badges
 
-*feature · advances G10*
+*delivered in [#93](https://github.com/django-mvp/django-mvp-community/issues/93) · advances G10*
 
 People earn badges for what they do in a project. A badge has tiers, such as 1, 10 and 100
 posts, and each person sees how far they are toward the next tier. No maintained Django package
