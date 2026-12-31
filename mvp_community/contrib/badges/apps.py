@@ -29,6 +29,11 @@ class BadgesConfig(AppConfig):
                 badges as notifications,  # noqa: F401
             )
 
+        if global_apps.is_installed("actstream"):
+            from mvp_community.integrations.activity import (
+                badges as activity,  # noqa: F401
+            )
+
         post_migrate.connect(self.sync_rows, sender=self)
         # No sender: a model is watched when a definition names it, which a test
         # that swaps the registry changes without connecting anything.

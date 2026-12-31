@@ -56,9 +56,9 @@ if "generic_notifications" in installed:
     )
 
 if "actstream" in installed:
-    from actstream.registry import registry as activity_registry
+    from actstream.registry import label, registry as activity_registry
 
-    found["activity_models"] = sorted(activity_registry)
+    found["activity_models"] = sorted(label(model) for model in activity_registry)
 
 found["integrations"] = sorted(
     name
@@ -135,6 +135,23 @@ class TestTheExtras:
 
         assert found["integrations"] == [NOTIFICATIONS_INTEGRATION]
         assert "badge_earned" in found["notification_types"]
+
+    def test_with_the_activity_extra_its_integration_registers_the_badge(
+        self,
+    ) -> None:
+        found = project_with(BADGES, "actstream")
+
+        assert found["integrations"] == [ACTIVITY_INTEGRATION]
+        assert "mvp_community_badges.badge" in found["activity_models"]
+        assert "mvp_community_badges.award" not in found["activity_models"]
+
+    def test_with_both_extras_each_integration_is_imported(self) -> None:
+        found = project_with(BADGES, "generic_notifications", "actstream")
+
+        assert found["integrations"] == [
+            ACTIVITY_INTEGRATION,
+            NOTIFICATIONS_INTEGRATION,
+        ]
 
 
 # A project with one app that defines a badge. It migrates, reads the rows the
