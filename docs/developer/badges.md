@@ -250,7 +250,7 @@ def welcome(sender, award, backfill, **kwargs):
 
 ## Read a person's badges
 
-`PersonBadges(user)` in `mvp_community.contrib.badges.people` gathers what the pages show about one person. It runs the same number of queries however many badges, awards and objects there are, and none for someone who is not saved, such as an anonymous visitor, who gets empty results:
+`PersonBadges(user, viewer=None)` in `mvp_community.contrib.badges.people` gathers what the pages show about one person. `viewer` is whoever is looking, for the readings that depend on who looks; leave it out and the viewer is read as a signed-out visitor. It runs the same number of queries however many badges, awards and objects there are, and none for someone who is not saved, such as an anonymous visitor, who gets empty results:
 
 ```python
 from mvp_community.contrib.badges.people import PersonBadges
@@ -264,6 +264,8 @@ for entry in people.earned:
 | --- | --- |
 | `earned` | One `EarnedBadge` for each enabled badge the person holds, newest first. |
 | `featured(viewer)` | The earned badges the person features and has not hidden. A secret badge is left out unless `viewer` is the person or holds that badge. It asks the database about the viewer only when a featured badge is secret. |
+| `featured_to_viewer` | `featured(viewer)` for the `viewer` the object was made with, for a template, which cannot pass an argument. |
+| `viewer_is_the_person` | Whether `viewer` is the person gathered for, for a template. |
 | `featured_limit` | How many badges the person can feature, from the `featured_limit` setting. |
 | `can_feature_more` | Whether the person features fewer badges than the limit. |
 | `in_progress` | One `BadgeInProgress` for each enabled badge the person has progress on and holds no tier of, closest to its first tier first. Secret badges and badges earned once for each object are left out. |
@@ -385,9 +387,46 @@ A secret badge the viewer does not hold is drawn with a lock, the words "Secret 
 
 To replace the page, put a template at `mvp_community/badges/list.html` in your own `templates` directory. To replace one card, put a template at `cotton/mvp_community/badges/card.html` there instead; the [components](#show-badges-in-your-own-templates) describe its attributes.
 
+## Show a person's featured badges on their profile
+
+Your project draws its own profile page, so you place the badges where they belong. Put the `featured` component on the page with the person whose profile it is:
+
+```django
+<c-mvp_community.badges.featured :user="person" />
+```
+
+`user` is the person whose profile the page shows, the object and not text, so it takes a leading colon. The component draws a card of exactly the badges the person has chosen to feature on their Badges page, each with the highest tier they hold and, for a badge earned once for each object, how many times. A badge they hid, and a badge staff turned off, is not drawn.
+
+What the card shows depends on who looks:
+
+- On someone else's profile, or signed out, it draws nothing when the person features no badge, so the page keeps no empty box.
+- On a person's own profile with badges featured, the card has a Change link to their Badges page.
+- On a person's own profile with badges earned and none featured, the card links to their Badges page to choose some.
+- On a person's own profile with nothing earned, it draws nothing.
+
+The links need the Badges page, so include `mvp_community.contrib.badges.urls`. Without it the component still draws the featured badges and draws no link, with no error.
+
+A secret badge a person features follows the same rule as everywhere else: its name, description, slug and icon are drawn only to the person and to someone who holds that badge too. Another person and a signed-out visitor see the card without it, and see no card at all when it was the only one.
+
+The demo draws the component on the page of each person, at `/people/<pk>/`.
+
+### Read a person's badges in a template
+
+The `person_badges` tag gathers the badges of one person for the page being drawn, in the library `mvp_community_badges`. It reads the viewer from `request.user`, so the context needs the `request` context processor, and a page without a request is drawn for a signed-out visitor:
+
+```django
+{% load mvp_community_badges %}
+{% person_badges person as theirs %}
+{% for entry in theirs.featured_to_viewer %}
+  {{ entry.badge.display_name }}
+{% endfor %}
+```
+
+It returns a `PersonBadges` with its `viewer` set to the person looking, so `theirs.earned`, `theirs.featured_to_viewer`, `theirs.in_progress` and `theirs.featured_limit` are the ones [described above](#read-a-persons-badges). Use `featured_to_viewer` and not `earned` to draw what a person features on their profile, so a secret badge stays hidden from people who may not see it.
+
 ## Show badges in your own templates
 
-Nine Cotton components draw badges. Each is one template, so you replace one by putting a template of the same name in your own `templates/cotton/mvp_community/badges/` directory. Every tier is drawn with its name, so a tier is never told apart by colour alone.
+Ten Cotton components draw badges. Each is one template, so you replace one by putting a template of the same name in your own `templates/cotton/mvp_community/badges/` directory. Every tier is drawn with its name, so a tier is never told apart by colour alone.
 
 Pass lists and objects with a leading colon, as `:badge="badge"`, so the component receives the object and not text.
 
@@ -402,6 +441,7 @@ Pass lists and objects with a leading colon, as `:badge="badge"`, so the compone
 | `<c-mvp_community.badges.progress_row>` | One badge in progress as a row of the Badges page. |
 | `<c-mvp_community.badges.account_card>` | The Account Center card that leads to the Badges page. |
 | `<c-mvp_community.badges.card>` | One badge on the page of every badge, with its tiers and how many people hold it. A secret badge the viewer does not hold is a lock and a count. |
+| `<c-mvp_community.badges.featured>` | A card of the badges a person features on their profile, for the viewer looking. It draws nothing when there is nothing to show. |
 
 The attributes of each:
 
@@ -426,6 +466,7 @@ The attributes of each:
 | `award_row` | `limit` | How many badges a person can feature, `PersonBadges.featured_limit`. |
 | `progress_row` | `started` | A `BadgeInProgress` from `PersonBadges.in_progress`. |
 | `card` | `badge` | The `Badge`. Its `award_count` is the number of people shown. |
+| `featured` | `user` | The person whose profile it is. |
 | `card` | `held` | The viewer's highest tier of the badge, such as the viewer's entry in `held`. Leave it out for a viewer who does not hold the badge, and the card marks no tier as reached. |
 
 `account_card` takes no attributes. To replace the Badges page itself, put a template at `mvp_community/badges/account.html` in your own `templates` directory.
@@ -439,7 +480,26 @@ For example, a profile can list what a person has earned and how far they are fr
 {% endfor %}
 ```
 
-Put the person's `PersonBadges` in the view's context as `badges`.
+Put the person's `PersonBadges` in the view's context as `badges`, or get one in the template with the [`person_badges` tag](#read-a-persons-badges-in-a-template).
+
+### Replace a component
+
+Each component is one file, and a template of the same path in your project's `templates` directory replaces it. The ten are:
+
+| Component | Path to put in your `templates` directory |
+| --- | --- |
+| `medal` | `cotton/mvp_community/badges/medal.html` |
+| `tier` | `cotton/mvp_community/badges/tier.html` |
+| `badge` | `cotton/mvp_community/badges/badge.html` |
+| `list` | `cotton/mvp_community/badges/list.html` |
+| `progress` | `cotton/mvp_community/badges/progress.html` |
+| `account_card` | `cotton/mvp_community/badges/account_card.html` |
+| `award_row` | `cotton/mvp_community/badges/award_row.html` |
+| `progress_row` | `cotton/mvp_community/badges/progress_row.html` |
+| `card` | `cotton/mvp_community/badges/card.html` |
+| `featured` | `cotton/mvp_community/badges/featured.html` |
+
+Your project's `templates` directory must come before the app's in `TEMPLATES["DIRS"]` or be found first by a loader, as for any template you override. Every other component and page keeps drawing as before, and every page that draws the one you replaced uses your version.
 
 ## What is stored
 
