@@ -6,6 +6,12 @@ import sys
 from pathlib import Path
 
 import pytest
+from django.apps import apps
+from django.db import transaction
+
+from demo.models import Comment, Post
+from mvp_community.contrib.badges.models import Award
+from tests.factories import CommentFactory, PostFactory
 
 # A fresh interpreter, so the suite's own INSTALLED_APPS cannot stand in for a
 # project that has or lacks the badges app. It migrates an empty in-memory
@@ -248,3 +254,149 @@ class TestWithTheApp:
             "count": 1,
             "earned_for": True,
         }
+
+
+@pytest.fixture
+def watcher(define_badge):
+    """Define a badge that counts a person's comments and notes each time it measures.
+
+    Returns:
+        A function taking the badge's attributes and returning the list of keys of
+        the people it measured, which grows as checks run.
+    """
+
+    def define(slug="talker", **attributes):
+        measured = []
+
+        def measure(self, user):
+            measured.append(user.pk)
+            return Comment.objects.filter(author=user).count()
+
+        attributes.setdefault("watches", {Comment: "author"})
+        define_badge(slug, tiers=[1], measure=measure, **attributes)
+        return measured
+
+    return define
+
+
+class TestWatchedModels:
+    def test_a_saved_comment_checks_its_author_once_the_change_commits(
+        self, watcher, person, django_capture_on_commit_callbacks
+    ) -> None:
+        watcher()
+
+        with django_capture_on_commit_callbacks(execute=True):
+            CommentFactory(author=person)
+
+        assert Award.objects.filter(user=person, badge__slug="talker").count() == 1
+
+    def test_nobody_is_checked_before_the_change_commits(
+        self, watcher, person, django_capture_on_commit_callbacks
+    ) -> None:
+        measured = watcher()
+
+        with django_capture_on_commit_callbacks(execute=False):
+            CommentFactory(author=person)
+
+        assert measured == []
+
+    def test_a_rolled_back_change_checks_nobody(
+        self, watcher, person, django_capture_on_commit_callbacks
+    ) -> None:
+        measured = watcher()
+
+        with (
+            django_capture_on_commit_callbacks(execute=True),
+            pytest.raises(RuntimeError),
+            transaction.atomic(),
+        ):
+            CommentFactory(author=person)
+            raise RuntimeError
+
+        assert measured == []
+
+    def test_a_deleted_comment_checks_its_author_again(
+        self, watcher, person, django_capture_on_commit_callbacks
+    ) -> None:
+        watcher(revocable=True)
+        with django_capture_on_commit_callbacks(execute=True):
+            comment = CommentFactory(author=person)
+        assert Award.objects.filter(user=person).count() == 1
+
+        with django_capture_on_commit_callbacks(execute=True):
+            comment.delete()
+
+        assert Award.objects.filter(user=person).count() == 0
+
+    def test_a_path_through_a_relation_leads_to_the_person_it_names(
+        self, watcher, person, django_capture_on_commit_callbacks
+    ) -> None:
+        measured = watcher(watches={Comment: "post__author"})
+        post = PostFactory(author=person)
+
+        with django_capture_on_commit_callbacks(execute=True):
+            CommentFactory(post=post)
+
+        assert measured == [person.pk]
+
+    def test_a_path_that_leads_to_nothing_checks_nobody(
+        self, watcher, person, django_capture_on_commit_callbacks
+    ) -> None:
+        # The person has never signed in, so last_login is None.
+        measured = watcher(watches={Post: "author__last_login"})
+
+        with django_capture_on_commit_callbacks(execute=True):
+            PostFactory(author=person)
+
+        assert measured == []
+
+    def test_a_model_no_badge_watches_does_no_work(
+        self,
+        watcher,
+        person,
+        django_assert_num_queries,
+        django_capture_on_commit_callbacks,
+    ) -> None:
+        watcher()
+        post = PostFactory.build(author=person)
+
+        with (
+            django_capture_on_commit_callbacks() as callbacks,
+            django_assert_num_queries(1),
+        ):
+            post.save()
+
+        assert callbacks == []
+
+    def test_a_person_is_checked_at_most_once_for_each_saved_object(
+        self, watcher, person, django_capture_on_commit_callbacks
+    ) -> None:
+        measured = watcher()
+
+        with django_capture_on_commit_callbacks(execute=True), transaction.atomic():
+            CommentFactory.create_batch(2, author=person)
+
+        assert len(measured) <= 2
+        assert Award.objects.filter(user=person).count() == 1
+
+    def test_ready_running_twice_connects_each_receiver_once(
+        self, watcher, person, django_capture_on_commit_callbacks
+    ) -> None:
+        measured = watcher()
+        apps.get_app_config("mvp_community_badges").ready()
+
+        with django_capture_on_commit_callbacks(execute=True):
+            CommentFactory(author=person)
+
+        assert measured == [person.pk]
+
+    def test_a_person_deleted_with_their_comment_is_not_checked(
+        self, watcher, person, django_capture_on_commit_callbacks
+    ) -> None:
+        measured = watcher(revocable=True)
+        CommentFactory(author=person)
+
+        with django_capture_on_commit_callbacks(execute=True):
+            person.delete()
+
+        assert measured == []
