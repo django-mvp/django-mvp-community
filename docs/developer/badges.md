@@ -342,6 +342,8 @@ The Badges page lists each badge the person has earned, newest first, with its h
 
 The page links to the page of every badge when the route named by `list_url` in `MVP_COMMUNITY_BADGES` resolves, and draws no link when it does not.
 
+The page draws these icons, so register them as [described above](#register-the-icons-badges-draw): `badges` (the menu entry, the overview card and the link to the page of every badge), `badges.featured`, `badges.unfeature`, `badges.hidden`, `badges.show` and `badges.secret`, and the icon of each badge it lists.
+
 The app adds a Badges entry to the Community group of the Account Center menu, because the app is installed. The Account Center's overview shows a Badges card that leads to the page, and it shows the card only when you have included the app's URLs.
 
 ### Feature or hide a badge
