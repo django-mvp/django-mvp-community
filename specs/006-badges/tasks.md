@@ -227,3 +227,47 @@ The "Badge earned" type and the activity entry, what the sweep and secret badges
 **Files**: `mvp_community/locale/en/LC_MESSAGES/django.po`
 
 Regenerated the way the repository does it, once every string is final, so each string the app shows is in it. FR-032.
+
+---
+
+## Convergence fixes
+
+### Group 12
+
+Each task closes a gap found by breaking the code once and finding every test still green. A new test is done when it goes red under that break and green with the code restored.
+
+- [ ] T028 [US3] The secret-badge page test also asserts the badge's icon is absent
+
+**Files**: `tests/test_contrib/test_badges/test_views.py`
+
+A locked card drawing the secret badge's own icon passes the page-level test today, because it only looks for text that never appears in the markup. Assert the badge's registered icon name and the classes it renders to are absent for a signed-out viewer and for a person who does not hold it, and present for the holder.
+
+- [ ] T029 [US1] Tests for a new tier's choices, for what a saved object checks, and for the sweep's counts
+
+**Files**: `tests/test_contrib/test_badges/test_models.py`, `tests/test_contrib/test_badges/test_apps.py`, `tests/test_contrib/test_badges/test_management/test_commands/test_badges_sweep.py`
+
+A new tier copies featured and hidden from the same badge only, never from another badge the person holds; a saved or deleted watched object checks only the badges that watch its model; a fixture load (a raw save) checks nobody; the sweep writes no count that is already right and hands each chunk's real awarded and taken-back numbers to its progress report.
+
+- [ ] T030 [US2] Tests for the choices at the limit, the one answer, the route and the query count
+
+**Files**: `tests/test_contrib/test_badges/test_views.py`
+
+A person at the featured limit can still stop featuring a badge; a badge that does not exist, is turned off or is not held gets the same message text as each other, not only the same level; the choice route matches only `…/feature/` and `…/hide/` and no longer or prefixed path; the Badges page runs the same number of queries for badges of which some were awarded by hand.
+
+- [ ] T031 [US1] Progress carries its accessible label
+
+**Files**: `tests/test_templates/test_badges_components.py`
+
+The progress element's accessible label names the badge's number and its threshold; a test fails when it is empty.
+
+- [ ] T032 [US5] The progress admin's delete permission when no page is being resolved
+
+**Files**: `tests/test_contrib/test_badges/test_admin.py`
+
+Asking `ProgressAdmin.has_delete_permission` with a request that has no resolved URL answers as the guard says, so the guard is exercised.
+
+- [ ] T033 [US1] Remove two redundant lines
+
+**Files**: `mvp_community/contrib/badges/checker.py`, `mvp_community/contrib/badges/apps.py`
+
+The pre-check in `check_objects` that decides whether to run the lapse query repeats what the query's own filters decide, and the `menus` import in `ready()` repeats the menu discovery. Remove both without changing behaviour; every existing test stays green.
