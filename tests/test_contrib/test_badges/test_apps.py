@@ -55,6 +55,17 @@ if "generic_notifications" in installed:
         getattr(kind, "key", str(kind)) for kind in registry.get_all_types()
     )
 
+if "actstream" in installed:
+    from actstream.registry import registry as activity_registry
+
+    found["activity_models"] = sorted(activity_registry)
+
+found["integrations"] = sorted(
+    name
+    for name in sys.modules
+    if name.startswith("mvp_community.integrations.") and name.endswith(".badges")
+)
+
 from mvp.menus import AccountCenterMenu
 
 community = AccountCenterMenu.get("community", maxlevel=1)
@@ -73,7 +84,9 @@ def project_with(*extra_apps: str) -> dict:
 
     Returns:
         ``tables``, ``notification_types`` (when the notifications package is
-        installed) and ``community_items``.
+        installed), ``activity_models`` (when the activity package is installed),
+        ``integrations`` (the badges integration modules imported) and
+        ``community_items``.
     """
     result = subprocess.run(  # noqa: S603 - fixed script, this interpreter
         [sys.executable, "-c", PROJECT, *extra_apps],
@@ -102,6 +115,26 @@ class TestWithoutTheApp:
         found = project_with("generic_notifications")
 
         assert "badges" not in found["community_items"]
+
+
+BADGES = "mvp_community.contrib.badges"
+NOTIFICATIONS_INTEGRATION = "mvp_community.integrations.notifications.badges"
+ACTIVITY_INTEGRATION = "mvp_community.integrations.activity.badges"
+
+
+class TestTheExtras:
+    def test_with_neither_extra_no_integration_is_imported(self) -> None:
+        found = project_with(BADGES)
+
+        assert found["integrations"] == []
+
+    def test_with_the_notifications_extra_its_integration_adds_the_type(
+        self,
+    ) -> None:
+        found = project_with(BADGES, "generic_notifications")
+
+        assert found["integrations"] == [NOTIFICATIONS_INTEGRATION]
+        assert "badge_earned" in found["notification_types"]
 
 
 # A project with one app that defines a badge. It migrates, reads the rows the

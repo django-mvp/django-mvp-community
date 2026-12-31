@@ -24,6 +24,11 @@ class BadgesConfig(AppConfig):
         autodiscover_modules("badges")
         from . import menus  # noqa: F401
 
+        if global_apps.is_installed("generic_notifications"):
+            from mvp_community.integrations.notifications import (
+                badges as notifications,  # noqa: F401
+            )
+
         post_migrate.connect(self.sync_rows, sender=self)
         # No sender: a model is watched when a definition names it, which a test
         # that swaps the registry changes without connecting anything.
