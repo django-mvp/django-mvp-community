@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 from collections import defaultdict
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
@@ -14,6 +15,8 @@ from django.db.models import Count, Model, Q
 from .definitions import BadgeDefinition
 from .models import Award, Badge, Progress
 from .registry import registry
+
+logger = logging.getLogger(__name__)
 
 
 @dataclass
@@ -35,7 +38,9 @@ class BadgeChecker:
     def sync(self) -> dict[str, Badge]:
         """Give every badge defined in code its row, and keep the row in step.
 
-        A row's ``enabled`` is staff's to change and is never touched.
+        A row's ``enabled`` is staff's to change and is never touched. A row staff
+        made in the admin under the slug of a badge in the code is left as it is,
+        with a warning, and that definition is not checked.
 
         Returns:
             The rows of the badges defined in code, by slug.
@@ -50,6 +55,13 @@ class BadgeChecker:
                 "secret": definition.secret,
             }
             row = Badge.objects.get_or_create(slug=definition.slug, defaults=wanted)[0]
+            if row.origin != Badge.Origin.CODE:
+                logger.warning(
+                    "The badge %r defined in code has the slug of a badge made in the "
+                    "admin, so the definition is ignored. Rename one of them.",
+                    definition.slug,
+                )
+                continue
             changed = [f for f, value in wanted.items() if getattr(row, f) != value]
             if changed:
                 for field in changed:
@@ -125,7 +137,8 @@ class BadgeChecker:
 
         The rows of the badges checked are read in one query, and the awards and
         progress of the whole chunk in two more. A person with no key, a badge
-        with no row yet and a badge staff turned off are skipped.
+        with no row yet, a badge staff turned off and a badge whose slug is a
+        badge staff made in the admin are skipped.
 
         Args:
             users: The people.
@@ -142,7 +155,9 @@ class BadgeChecker:
         rows = {
             row.slug: row
             for row in Badge.objects.filter(
-                slug__in=[d.slug for d in wanted], enabled=True
+                slug__in=[d.slug for d in wanted],
+                origin=Badge.Origin.CODE,
+                enabled=True,
             )
         }
         checked = [(d, rows[d.slug]) for d in wanted if d.slug in rows]

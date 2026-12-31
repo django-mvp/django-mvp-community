@@ -191,6 +191,58 @@ class TestSync:
         assert Badge.objects.filter(slug="commenter").count() == 1
 
 
+class TestSyncWithABadgeStaffMade:
+    @pytest.fixture
+    def clash(self, badge_registry, person):
+        """A badge staff made under the slug a badge in the code takes later."""
+        row = Badge.objects.create(
+            slug="commenter",
+            origin=Badge.Origin.ADMIN,
+            name="Staff name",
+            description="Staff description",
+            icon="star",
+        )
+        badge_registry.register(
+            type(
+                "Commenter",
+                (badges.BadgeDefinition,),
+                {
+                    "slug": "commenter",
+                    "name": "Code name",
+                    "description": "Code description",
+                    "secret": True,
+                    "measure": lambda self, user: 5,
+                },
+            )
+        )
+        return row
+
+    def test_the_row_keeps_what_staff_wrote_and_a_warning_names_the_slug(
+        self, clash, caplog
+    ) -> None:
+        with caplog.at_level("WARNING", logger="mvp_community.contrib.badges.checker"):
+            rows = BadgeChecker().sync()
+
+        clash.refresh_from_db()
+        assert (clash.origin, clash.name, clash.description, clash.secret) == (
+            Badge.Origin.ADMIN,
+            "Staff name",
+            "Staff description",
+            False,
+        )
+        assert "commenter" not in rows
+        assert "commenter" in caplog.text
+
+    def test_a_check_does_not_award_the_staff_badge_by_the_definition_in_the_code(
+        self, clash, person
+    ) -> None:
+        BadgeChecker().sync()
+
+        badges.check(person)
+
+        assert not Award.objects.filter(badge=clash).exists()
+
+
 class TestSyncAfterMigrate:
     def send(self, config, **kwargs):
         post_migrate.send(sender=config, app_config=config, using="default", **kwargs)

@@ -593,7 +593,7 @@ Your project's `templates` directory must come before the app's in `TEMPLATES["D
 
 ## Keep the stored badges in step with the code
 
-After every `migrate`, the package stores a `Badge` row for each badge defined in code, and updates a row's name, description, icon and secret setting where the code differs. It never changes `enabled`, which staff control. A badge you add to your code gets its row at the next `migrate` or `badges_sweep`. The `BadgeChecker` class does this work, and `BadgeChecker().sync()` runs it on demand:
+After every `migrate`, the package stores a `Badge` row for each badge defined in code, and updates a row's name, description, icon and secret setting where the code differs. It never changes `enabled`, which staff control. A badge made in the admin under the slug of a badge you later define in code is left as staff wrote it, a warning in the `mvp_community.contrib.badges.checker` log names the slug, and the code's definition is not checked: rename one of them. A badge you add to your code gets its row at the next `migrate` or `badges_sweep`. The `BadgeChecker` class does this work, and `BadgeChecker().sync()` runs it on demand:
 
 ```python
 from mvp_community.contrib.badges.checker import BadgeChecker
