@@ -54,6 +54,8 @@ activity = [
     "django-activity-stream>=2.0",
 ]
 sharecards = []
+# Badges are an app of their own, added to INSTALLED_APPS, and need no package.
+badges = []
 
 [project.urls]
 Homepage = "https://github.com/django-mvp/django-mvp-community"
