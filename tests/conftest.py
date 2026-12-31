@@ -17,6 +17,7 @@ from generic_notifications.models import Notification
 from demo.notifications import NewFollower, ReplyReceived
 from mvp_community.contrib.badges.checker import BadgeChecker
 from mvp_community.contrib.badges.definitions import BadgeDefinition
+from mvp_community.contrib.badges.models import Badge
 from mvp_community.contrib.badges.registry import registry as badge_registry_state
 from tests.factories import GroupFactory, UserFactory, UUIDUserFactory
 
@@ -147,10 +148,13 @@ def make_follow():
 
 
 @pytest.fixture
-def badge_registry(monkeypatch):
+def badge_registry(monkeypatch, db):
     # The demo defines no badges the tests rely on: each test starts from an
-    # empty registry and defines what it needs, and the real one comes back after.
+    # empty registry and no rows, defines what it needs, and the real registry
+    # and rows come back after. The rows the migration stored go with the test's
+    # own transaction.
     monkeypatch.setattr(badge_registry_state, "definitions", {})
+    Badge.objects.all().delete()
     return badge_registry_state
 
 
