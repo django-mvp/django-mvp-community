@@ -230,7 +230,7 @@ Regenerated the way the repository does it, once every string is final, so each 
 
 ---
 
-## Convergence fixes
+## Fixes found after the first build
 
 ### Group 12
 
@@ -271,3 +271,79 @@ Asking `ProgressAdmin.has_delete_permission` with a request that has no resolved
 **Files**: `mvp_community/contrib/badges/checker.py`, `mvp_community/contrib/badges/apps.py`
 
 The pre-check in `check_objects` that decides whether to run the lapse query repeats what the query's own filters decide, and the `menus` import in `ready()` repeats the menu discovery. Remove both without changing behaviour; every existing test stays green.
+
+## Fixes found by checking the finished work
+
+### Group 13
+
+- [ ] T034 [US6] A badge cannot be followed
+
+**Files**: `mvp_community/integrations/activity/urls.py`, `mvp_community/integrations/activity/views.py`, `mvp_community/integrations/activity/badges.py`, `tests/test_integrations/test_activity/test_badges.py`
+
+Registering `Badge` with the activity package, so an entry can name it, also let any signed-in person follow any badge by its number through the follow routes the activity extra mounts, reading the name of a secret or turned-off badge on their Following page and publishing it in a "started following" entry. The follow routes and the follow control answer 404 for a model the badges integration marks as not followable; no follow and no entry is stored.
+
+- [ ] T035 [US2] A held badge with no stored progress shows 0
+
+**Files**: `mvp_community/contrib/badges/people.py`, `docs/developer/badges.md`, `tests/test_contrib/test_badges/test_people.py`, `tests/test_contrib/test_badges/test_views.py`
+
+`EarnedBadge.value` is 0, not `None`, for a person with no progress row (a hand-awarded first tier), so the progress shows "0 of 10", never "None of 10". The documentation says 0.
+
+- [ ] T036 [US1] A turned-off badge cannot be awarded by hand from code
+
+**Files**: `mvp_community/contrib/badges/__init__.py`, `docs/developer/badges.md`, `specs/006-badges/spec.md`, `tests/test_contrib/test_badges/test_init.py`
+
+`badges.award` returns `None` and stores and sends nothing for a badge turned off, as a check does and as the admin's form does. The first story's scenario 14 reads "any enabled badge", as the fourteenth requirement does.
+
+- [ ] T037 [US1] A badge definition that does not fit its row is refused at start-up
+
+**Files**: `mvp_community/contrib/badges/registry.py`, `tests/test_contrib/test_badges/test_registry.py`
+
+Registering a definition whose slug is not a valid slug of at most the slug column's length, or whose name, description or icon is longer than its column, raises `ImproperlyConfigured` naming the class, read from the model's fields at registration.
+
+- [ ] T038 [US5] The admin refuses an icon the site has not registered
+
+**Files**: `mvp_community/contrib/badges/admin.py`, `tests/test_contrib/test_badges/test_admin.py`
+
+Adding or changing a badge made in the admin with an icon name the site's icon settings cannot resolve re-renders the form with an error on the icon field and stores nothing, since the pages would otherwise raise when drawing it.
+
+- [ ] T039 [US1] A badge row staff made is not rewritten by a code badge with the same slug
+
+**Files**: `mvp_community/contrib/badges/checker.py`, `tests/test_contrib/test_badges/test_checker.py`
+
+When a badge defined in code has the slug of a row made in the admin, syncing leaves that row's origin, name, description and secret setting as they are and logs a warning naming the slug; the code badge is then not checked for that slug.
+
+- [ ] T040 [US2] Featuring up to the limit holds when two requests arrive at once
+
+**Files**: `mvp_community/contrib/badges/views.py`, `tests/test_contrib/test_badges/test_views.py`
+
+The count of featured badges and the update that features one happen under one transaction that locks the person's awards, so a second request counts after the first has committed.
+
+- [ ] T041 [US1] The count of people moves once for a person's first awards arriving together
+
+**Files**: `mvp_community/contrib/badges/models.py`, `tests/test_contrib/test_badges/test_models.py`
+
+When two awards of different tiers of one badge are given to a person who held none, at once, the badge's count of people goes up by one, not two: the increment follows counting the person's awards of the badge inside the same transaction as the create.
+
+- [ ] T042 [US5] The awards list does not run a query per once-per-object award
+
+**Files**: `mvp_community/contrib/badges/admin.py`, `tests/test_contrib/test_badges/test_admin.py`
+
+The awards list prefetches what each award was earned for, so a page of once-per-object awards runs the same number of queries for 3 awards as for 30.
+
+- [ ] T043 [US1] Documentation and comments corrected
+
+**Files**: `docs/developer/badges.md`, `README.md`, `mvp_community/contrib/badges/models.py`, `mvp_community/contrib/badges/admin.py`
+
+The icon table and example name `people`, the icon the page of every badge draws from django-mvp's pack; the README names `BadgeListView`, the URLs, the `person_badges` tag and the other components; the notifications section says a notification's subject is fixed in the language of the request that earned it; the documentation and the `secret` field's help text say that making a badge secret leaves earlier activity entries naming it; the `award_count` field carries a comment recording that it is not indexed on purpose.
+
+- [ ] T044 [US1] Every model field is tested for its help text, and the repeated test helper is shared
+
+**Files**: `tests/test_contrib/test_badges/test_models.py`, `tests/conftest.py`, `tests/test_contrib/test_badges/test_checker.py`, `tests/test_contrib/test_badges/test_admin.py`, `tests/test_contrib/test_badges/test_management/test_commands/test_badges_sweep.py`
+
+One test walks the concrete fields of the badges models and fails when any lacks help text or an explicit verbose name. The `heard` helper defined four times lives in `tests/conftest.py` as a fixture.
+
+- [ ] T045 [US1] Specification files read as a contributor would write them
+
+**Files**: `specs/006-badges/tasks.md`, `specs/006-badges/decisions.md`, `specs/006-badges/plan.md`, `specs/006-badges/research.md`
+
+Two section headings and one phrase in these files describe how the feature was built, not what it is. The headings say what their sections hold ("Fixes found after the first build", "Decided while planning"), and the phrase about how the work was split into groups is dropped. Any other wording of that kind in the files this feature adds is reworded to say what the thing is.

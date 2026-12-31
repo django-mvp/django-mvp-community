@@ -76,7 +76,7 @@ One line per piece the plan adds: what it is, where the search stopped, what was
 
 - A registry of definitions found at start-up — step 4: Django's `autodiscover_modules("badges")`
   does the finding; the registry itself is a dict of definitions (new, 3 lines of logic).
-- Dispatching a check after commit — step 4: `transaction.on_commit` and `post_save`/`post_delete`.
+- Running a check after commit — step 4: `transaction.on_commit` and `post_save`/`post_delete`.
 - One award per person per tier, whatever runs at once — step 4: `UniqueConstraint` with a
   condition; `IntegrityError` inside `transaction.atomic()` is the loser's path.
 - What an award was earned for — step 4: `GenericForeignKey` and `ContentType`, with the object's

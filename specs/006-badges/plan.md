@@ -274,7 +274,7 @@ spec's acceptance scenarios; the following need more than an ordinary test:
 7. **The base install**: `tests/test_smoke.py` gains the badges app in its `INSTALLED_APPS` and
    still imports every module outside the integrations with each extra's packages blocked; a fresh
    interpreter without the app has no badge tables, no menu entry and no notification type (SC-006).
-8. **Mutation pass at the end of the build**: the constraint tests, the by-hand-protection test and
+8. **Tests that can fail, checked at the end of the build**: the constraint tests, the by-hand-protection test and
    the secret-badge test each fail when their guard is removed.
 
 ## Documentation
@@ -307,4 +307,4 @@ catalogue.
 
 ## Story order
 
-US1 (four dispatch groups) → US2 → US3 → US4 → US5 → US6 → the catalogue, one after another: US5 and US6 both write `docs/developer/badges.md`.
+US1 → US2 → US3 → US4 → US5 → US6 → the catalogue, one after another: US5 and US6 both write `docs/developer/badges.md`.

@@ -128,7 +128,7 @@ acceptance scenario is tested there.
 
 **ADR:** none — build order only.
 
-## Taken from the design review
+## Decided while planning
 
 ## D6 — A secret badge a person features shows on a profile only to people who may see it
 
