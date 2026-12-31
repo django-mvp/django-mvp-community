@@ -111,3 +111,7 @@ One line per piece the plan adds: what it is, where the search stopped, what was
   names a ladder of tiers; one small function.
 - One person's earned badges, in progress and featured, gathered for three screens — step 7:
   nothing gathers awards by badge; the shared `PersonBadges` of the prototype's hand-over.
+- The setting with its defaults, the result of a check, the template tag that gathers a person's badges,
+  the choice table of the choice view and the admin's badge-and-tier field — step 7 each: the package
+  reads no setting of its own today (the only `getattr(settings, …)` is the icons check), Django and
+  the installed packages have no equivalent, and each is a few lines.

@@ -2,7 +2,7 @@
 
 **Branch**: `006-badges` · **Plan**: [plan.md](plan.md) · **Research**: [research.md](research.md) · **Spec**: [spec.md](spec.md) · **Decisions**: [decisions.md](decisions.md)
 
-Groups run one after another, except Group 9 and Group 10, which touch different files and may be built side by side. Every task with behaviour follows the red-green-refactor cycle of Article I; a task is done when its tests pass, the tree is green and the work is committed. The prototype's templates and components are the starting point for every template task; its Python is evidence and is rebuilt test-first. Documentation goes in the story that introduces the name.
+Groups run one after another. Every task with behaviour follows the red-green-refactor cycle of Article I; a task is done when its tests pass, the tree is green and the work is committed. The prototype's templates and components are the starting point for every template task; its Python is evidence and is rebuilt test-first. Documentation goes in the story that introduces the name.
 
 ## Order
 
@@ -18,21 +18,21 @@ Issue: https://github.com/django-mvp/django-mvp-community/issues/97. Delivers FR
 
 - [ ] T001 [US1] The app, the `badges` extra and the setting
 
-**Files**: `pyproject.toml`, `uv.lock`, `mvp_community/contrib/__init__.py`, `mvp_community/contrib/badges/__init__.py`, `mvp_community/contrib/badges/apps.py`, `mvp_community/contrib/badges/conf.py`, `demo/settings.py`, `tests/test_smoke.py`, `tests/test_contrib/__init__.py`, `tests/test_contrib/test_badges/__init__.py`, `tests/test_contrib/test_badges/test_apps.py`, `tests/test_contrib/test_badges/test_conf.py`
+**Files**: `pyproject.toml`, `uv.lock`, `mvp_community/contrib/__init__.py`, `mvp_community/contrib/badges/__init__.py`, `mvp_community/contrib/badges/apps.py`, `mvp_community/contrib/badges/conf.py`, `demo/settings.py`, `tests/test_smoke.py`, `tests/conftest.py`, `tests/test_contrib/__init__.py`, `tests/test_contrib/test_badges/__init__.py`, `tests/test_contrib/test_badges/test_apps.py`, `tests/test_contrib/test_badges/test_conf.py`
 
-Plan, *The app*, *Shared pieces* (`conf.setting`), *Technical Context*. The `badges` extra with no packages, the app label `mvp_community_badges`, the app in the demo's `INSTALLED_APPS` and `MVP_COMMUNITY_BADGES` in its settings. `tests/test_smoke.py` gains the badges app in the settings its fresh interpreter configures, still importing every module outside the integrations with each extra's packages blocked. Scenario 19: a fresh interpreter without the app has no badge tables, no menu entry and no notification type (SC-006).
+Plan, *The app*, *Shared pieces* (`conf.setting`), *Technical Context*. The `badges` extra with no packages, the app label `mvp_community_badges`, the app in the demo's `INSTALLED_APPS` and `MVP_COMMUNITY_BADGES` in its settings. `tests/test_smoke.py` gains the badges app and `django.contrib.admin` in the settings its fresh interpreter configures, still importing every module outside the integrations with each extra's packages blocked. Scenario 19 (SC-006): a fresh interpreter that installs `generic_notifications` and leaves the badges app out has no `badge_earned` key in its registry and no badges item in the community menu group; the same check with the app added finds both (the mutation that proves the test can fail).
 
 - [ ] T002 [US1] Badge definitions and the registry
 
-**Files**: `mvp_community/contrib/badges/definitions.py`, `mvp_community/contrib/badges/registry.py`, `mvp_community/contrib/badges/__init__.py`, `mvp_community/contrib/badges/apps.py`, `tests/test_contrib/test_badges/test_definitions.py`, `tests/test_contrib/test_badges/test_registry.py`, `tests/test_contrib/test_badges/conftest.py`
+**Files**: `mvp_community/contrib/badges/definitions.py`, `mvp_community/contrib/badges/registry.py`, `mvp_community/contrib/badges/__init__.py`, `mvp_community/contrib/badges/apps.py`, `tests/test_contrib/test_badges/test_definitions.py`, `tests/test_contrib/test_badges/test_registry.py`, `tests/conftest.py`
 
-Plan, *Definitions*. `Tier`, `TierInfo` (with `shown`), `BadgeDefinition` and its tier names and colours, the registry and the decorator, discovery of every app's `badges.py` at start-up, `users_for`. Scenarios 4, 5 and 15, FR-002 to FR-004. A fixture in the badges tests gives each test its own empty registry.
+Plan, *Definitions*. `Tier`, `TierInfo` (with `shown`), `BadgeDefinition` and its tier names and colours, the registry and the decorator, discovery of every app's `badges.py` at start-up, `users_for`. Scenarios 4, 5 and 15, FR-002 to FR-004. A fixture in `tests/conftest.py` gives each test its own empty registry, syncs the rows of the badges it defines and rolls them back.
 
 - [ ] T003 [US1] The models, their constraints, awarding and counting, and the rows that follow the code
 
 **Files**: `mvp_community/contrib/badges/models.py`, `mvp_community/contrib/badges/signals.py`, `mvp_community/contrib/badges/checker.py`, `mvp_community/contrib/badges/apps.py`, `mvp_community/contrib/badges/migrations/__init__.py`, `mvp_community/contrib/badges/migrations/0001_initial.py`, `tests/test_contrib/test_badges/test_models.py`, `tests/test_contrib/test_badges/test_checker.py`, `tests/factories.py`
 
-Plan, *Models*, *Rows follow the code*. `Badge`, `Award` with `AwardQuerySet.grant`, `revoke` and `shown`, `Progress`, the constraints, `award_count` kept by an increment on a person's first award and recounted per badge after a take-back, `BadgeChecker.sync` connected to `post_migrate`. Scenarios 1, 8 and 13; FR-005, FR-009, FR-011, FR-015.
+Plan, *Models*, *Rows follow the code*. One test calls the post-migrate receiver with a migration state that lacks the model, and `migrate mvp_community_badges zero` runs. `Badge`, `Award` with `AwardQuerySet.grant`, `revoke` and `shown`, `Progress`, the constraints, `award_count` kept by an increment on a person's first award and recounted per badge after a take-back, `BadgeChecker.sync` connected to `post_migrate`. Scenarios 1, 8 and 13; FR-005, FR-009, FR-011, FR-015.
 
 ### Group 2
 
@@ -46,11 +46,11 @@ Plan, *Checking* (tiers). `badges.check(user, slugs=None)` through `check_many`,
 
 **Files**: `mvp_community/contrib/badges/checker.py`, `tests/test_contrib/test_badges/test_checker.py`
 
-Plan, *Checking* (per object). One award per object returned, progress the number of objects, a revocable badge's awards for objects no longer returned taken back by one query that never loads the rows, hand awards kept, UUID object keys. Scenarios 7, 10 (per object), 18; FR-007.
+Plan, *Checking* (per object). One award per object returned, progress the number of objects, a revocable badge's awards for objects no longer returned selected by one query and passed to `revoke`, so only those are loaded and each gets `badge_revoked`, hand awards kept, UUID object keys. Scenarios 7, 10 (per object), 18; FR-007.
 
 - [ ] T006 [US1] Awarding and taking back by hand, and the two signals
 
-**Files**: `mvp_community/contrib/badges/__init__.py`, `mvp_community/contrib/badges/models.py`, `tests/test_contrib/test_badges/test_models.py`, `tests/test_contrib/test_badges/test_api.py`
+**Files**: `mvp_community/contrib/badges/__init__.py`, `mvp_community/contrib/badges/models.py`, `tests/test_contrib/test_badges/test_models.py`, `tests/test_contrib/test_badges/test_init.py`
 
 Plan, *Public functions*. `badges.award(user, badge, by, obj=None, tier=1)` with `by_hand` set, nothing changed when the tier is held, `badges.revoke(awards)`, `badge_awarded` sent on commit with the award and whether the sweep found it, `badge_revoked` sent for each award taken back, a hand award never taken back by `check`. Scenarios 12 and 14; FR-012, FR-013.
 
@@ -64,9 +64,9 @@ Plan, *The demo* (US1). `Post` and `Comment`, the demo's badge definitions over 
 
 - [ ] T008 [US1] Watched models
 
-**Files**: `mvp_community/contrib/badges/apps.py`, `mvp_community/contrib/badges/definitions.py`, `tests/test_contrib/test_badges/test_watching.py`
+**Files**: `mvp_community/contrib/badges/apps.py`, `mvp_community/contrib/badges/definitions.py`, `tests/test_contrib/test_badges/test_apps.py`
 
-Plan, *Watched models*. One receiver for every watched model on save and delete, checking after commit, nothing on rollback, nobody when the path leads nowhere. Scenario 6; FR-008.
+Plan, *Watched models*. One receiver pair on save and delete with no sender, checking after commit, nothing on rollback, nobody when the path leads nowhere. Scenario 6; FR-008.
 
 - [ ] T009 [US1] The sweep
 
@@ -86,7 +86,7 @@ Plan, *Shared pieces* (`PersonBadges`). `EarnedBadge`, `BadgeInProgress`, `Perso
 
 **Files**: `mvp_community/contrib/badges/templates/cotton/mvp_community/badges/medal.html`, `mvp_community/contrib/badges/templates/cotton/mvp_community/badges/tier.html`, `mvp_community/contrib/badges/templates/cotton/mvp_community/badges/badge.html`, `mvp_community/contrib/badges/templates/cotton/mvp_community/badges/list.html`, `mvp_community/contrib/badges/templates/cotton/mvp_community/badges/progress.html`, `tests/test_templates/test_badges_components.py`
 
-Plan, *The components*. A badge's picture, a tier, one badge, a list of badges and progress toward a tier, each starting from the prototype's file. Tests assert what a consumer depends on: the element and attributes each draws, that a tier is shown with its name, that a secret badge shows a lock and no name for a viewer who does not hold it, that progress shows its numbers as text. FR-003, FR-025 (part), FR-032.
+Plan, *The components*. A badge's picture, a tier, one badge, a list of badges and progress toward a tier, each starting from the prototype's file. Tests assert what a consumer depends on: the element and attributes each draws, that a tier is shown with its name, that progress shows its numbers as text. FR-003, FR-025 (part), FR-032.
 
 - [ ] T012 [US1] The developer documentation, the README and the rewritten rules
 
@@ -104,9 +104,9 @@ Issue: https://github.com/django-mvp/django-mvp-community/issues/98. Delivers FR
 
 - [ ] T013 [US2] The Badges page, its menu entry and the overview card
 
-**Files**: `mvp_community/contrib/badges/views.py`, `mvp_community/contrib/badges/urls.py`, `mvp_community/contrib/badges/menus.py`, `mvp_community/contrib/badges/apps.py`, `mvp_community/contrib/badges/templates/mvp_community/badges/account.html`, `mvp_community/contrib/badges/templates/cotton/mvp_community/badges/award_row.html`, `mvp_community/contrib/badges/templates/cotton/mvp_community/badges/progress_row.html`, `mvp_community/contrib/badges/templates/cotton/mvp_community/badges/account_card.html`, `mvp_community/templates/mvp/account/overview.html`, `demo/urls.py`, `tests/test_contrib/test_badges/test_views.py`, `tests/test_contrib/test_badges/test_menus.py`
+**Files**: `mvp_community/contrib/badges/views.py`, `mvp_community/contrib/badges/urls.py`, `mvp_community/contrib/badges/menus.py`, `mvp_community/contrib/badges/apps.py`, `mvp_community/contrib/badges/templates/mvp_community/badges/account.html`, `mvp_community/contrib/badges/templates/cotton/mvp_community/badges/award_row.html`, `mvp_community/contrib/badges/templates/cotton/mvp_community/badges/progress_row.html`, `mvp_community/contrib/badges/templates/cotton/mvp_community/badges/account_card.html`, `mvp_community/templates/mvp/account/overview.html`, `demo/urls.py`, `tests/test_contrib/test_badges/test_views.py`, `tests/test_contrib/test_badges/test_menus.py`, `tests/templates/overrides/**`
 
-Plan, *The Badges page and its choices*. `AccountBadgesView` for signed-in people, earned badges newest first with their highest tier, date, maker, objects and next tier, in-progress badges closest first, the empty state, the link to the page of every badge only when `list_url` resolves, the Account Center entry in the package's group (following the installed app) and the overview card (following the included URLs). Queries equal for 3 and for 30 badges. Scenarios 1 to 7, 13 to 15; FR-014, FR-016 to FR-019, FR-021, FR-031.
+Plan, *The Badges page and its choices*. One override test for the page template, in the shape of the existing overrides. `AccountBadgesView` for signed-in people, earned badges newest first with their highest tier, date, maker, objects and next tier, in-progress badges closest first, the empty state, the link to the page of every badge only when `list_url` resolves, the Account Center entry in the package's group (following the installed app) and the overview card (following the included URLs). Queries equal for 3 and for 30 badges. Scenarios 1 to 7, 13 to 15; FR-014, FR-016 to FR-019, FR-021, FR-031.
 
 - [ ] T014 [US2] Featuring and hiding a badge
 
@@ -138,9 +138,9 @@ Issue: https://github.com/django-mvp/django-mvp-community/issues/99. Delivers FR
 
 - [ ] T017 [US3] The page of every badge
 
-**Files**: `mvp_community/contrib/badges/views.py`, `mvp_community/contrib/badges/templates/mvp_community/badges/list.html`, `mvp_community/contrib/badges/templates/cotton/mvp_community/badges/card.html`, `demo/urls.py`, `tests/test_contrib/test_badges/test_views.py`, `tests/test_templates/test_badges_components.py`
+**Files**: `mvp_community/contrib/badges/views.py`, `mvp_community/contrib/badges/templates/mvp_community/badges/list.html`, `mvp_community/contrib/badges/templates/cotton/mvp_community/badges/card.html`, `demo/urls.py`, `tests/test_contrib/test_badges/test_views.py`, `tests/test_templates/test_badges_components.py`, `tests/templates/overrides/**`
 
-Plan, *The page of every badge*. `BadgeListView` for anyone, enabled badges only, most people first then slug, paged, with tiers and thresholds when a badge has more than one, the viewer's highest tier and which tiers they have reached, a secret badge the viewer does not hold shown only as a secret badge with its count (its name, description, icon and tiers absent from the page), the empty state, the link to the viewer's Badges page when the URLs are included, options passed through `as_view()`, queries equal for 3 and for 30 badges. Scenarios 1 to 10; FR-022, FR-023, FR-031; SC-005, SC-007.
+Plan, *The page of every badge*. One override test for the page template. A locked card carries no id or anchor from the slug, and the secret-badge test asserts the slug is absent too. `BadgeListView` for anyone, enabled badges only, most people first then slug, paged, with tiers and thresholds when a badge has more than one, the viewer's highest tier and which tiers they have reached, a secret badge the viewer does not hold shown only as a secret badge with its count (its name, description, slug, icon and tiers absent from the page), the empty state, the link to the viewer's Badges page when the URLs are included, options passed through `as_view()`, queries equal for 3 and for 30 badges. Scenarios 1 to 10; FR-022, FR-023, FR-031; SC-005, SC-007.
 
 - [ ] T018 [US3] Documentation of the page of every badge
 
@@ -160,7 +160,7 @@ Issue: https://github.com/django-mvp/django-mvp-community/issues/100. Delivers F
 
 **Files**: `mvp_community/contrib/badges/templates/cotton/mvp_community/badges/featured.html`, `mvp_community/contrib/badges/templatetags/__init__.py`, `mvp_community/contrib/badges/templatetags/mvp_community_badges.py`, `demo/templates/demo/followable.html`, `tests/test_contrib/test_badges/test_templatetags.py`, `tests/test_templates/test_badges_components.py`, `tests/templates/overrides/**`
 
-Plan, *The components*. `person_badges` and `mvp_community.badges.featured`: a person's featured badges that are not hidden and not turned off with their highest tier and the number of times for a per-object badge, nothing for a person who features none, on their own profile a link to their Badges page to choose or change. The demo's person page places it. Scenarios 1 to 4; FR-024. Scenario 5, FR-025, FR-032: each of the ten components is replaced by a test template overriding that one file and the page that draws it uses the override.
+Plan, *The components*. `person_badges` and `mvp_community.badges.featured`: a person's featured badges that are not hidden and not turned off with their highest tier and the number of times for a per-object badge, a secret badge left out for a viewer who is not the person and does not hold it (name, description, slug and icon name absent from the output, present for the holder), nothing for a person who features none, on their own profile a link to their Badges page to choose or change. The demo's person page places it. Scenarios 1 to 4; FR-024. Scenario 5, FR-025, FR-032: each of the ten components is replaced by a test template overriding that one file and the page that draws it uses the override.
 
 - [ ] T020 [US4] Documentation of the featured component and the template tag
 
@@ -186,7 +186,7 @@ Plan, *The admin* (`BadgeAdmin`). Staff create a badge with a name, a slug fille
 
 **Files**: `mvp_community/contrib/badges/admin.py`, `tests/test_contrib/test_badges/test_admin.py`
 
-Plan, *The admin* (`AwardAdmin`, `ProgressAdmin`), decision D3. The add form's one choice of badge and tier over every enabled badge, code badges included; refused when the person holds the tier; saved through `grant` so the count, the signal and `by_hand` match `badges.award`; existing awards read-only; taking back one or many through `revoke` with `badge_revoked` for each; a code badge's award taken back is earned again at the next check; a hand award kept by checks and the sweep; progress read-only and filterable. Scenarios 2 to 9, 12; FR-011, FR-012, FR-026, FR-027.
+Plan, *The admin* (`AwardAdmin`, `ProgressAdmin`), decision D3. The add form's one choice of badge and tier over every enabled badge, code badges included; refused when the person holds the tier; saved through `grant` so the count and the signal match `badges.award`, the award having `by_hand` set and `awarded_by` the staff member (how checks and the sweep treat hand awards is tested once, in the checker and sweep tests); existing awards read-only; taking back one or many through `revoke` with `badge_revoked` for each; a code badge's award taken back is earned again at the next check; progress read-only, never deletable, and filterable. Scenarios 2 to 4, 6 to 9, 12; FR-011, FR-012, FR-026, FR-027.
 
 - [ ] T023 [US5] Documentation of what the admin offers
 

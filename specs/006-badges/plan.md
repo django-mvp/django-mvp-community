@@ -93,8 +93,8 @@ there stops the project starting, as scenario 15 requires.
   registry entry, for a code badge), `display_name`, `display_description`, `display_icon`, `tiers`,
   `per_object`, and `tier(number)`. A code badge whose definition left the code reads its name and
   description from the row.
-- **`Award`**: `user`, `badge`, `tier`, `content_type` + `object_id` (text, up to 64) with
-  `earned_for` as a `GenericForeignKey`, `awarded_at` (indexed), `awarded_by`, **`by_hand`**,
+- **`Award`**: `user`, `badge`, `tier`, `content_type` + `object_id` (`str(obj.pk)`, text, up to 64, so the generic prefetch matches a UUID key) with
+  `earned_for` as a `GenericForeignKey`, `awarded_at` (indexed), `awarded_by` (`on_delete=SET_NULL`), **`by_hand`**,
   `featured`, `hidden`. Constraints: unique (user, badge, tier) where `object_id` is null; unique
   (user, badge, tier, content_type, object_id) where it is not. Index (user, featured).
   - **`by_hand` is a field of its own**, not "`awarded_by` is set" (decision D1 of this plan): a
@@ -119,9 +119,11 @@ there stops the project starting, as scenario 15 requires.
 
 `BadgeChecker.sync()` makes a row for each definition and updates `origin`, `name`, `description`,
 `icon` and `secret` where the code differs. It runs from a `post_migrate` receiver connected for the
-badges app and at the start of the sweep. `check_many` reads the rows of the badges it checks in one
-query and creates any row that is missing, so a badge added to the code between migrations still
-works. A badge's `enabled` is always read from the row and never cached.
+badges app and at the start of the sweep. **The receiver returns early when the migration state it is
+given has no `mvp_community_badges.Badge`, or the router does not allow migrating it**, as Django's
+contenttypes receiver does, so `migrate mvp_community_badges zero` works. `check_many` reads the rows
+of the badges it checks in one query and skips a definition that has no row yet: a badge added to the
+code gets its row at the next `migrate` or `badges_sweep`, which the documentation says. A badge's `enabled` is always read from the row and never cached.
 
 ### Checking (`checker.py`) — US1
 
@@ -137,8 +139,9 @@ each enabled definition:
 - **Per object**: `objects(user)` is read; an award is granted for each object not already held
   (one `ContentType` lookup per model, cached for the call); progress is the number of objects; a
   revocable badge takes back the person's awards of it whose object is not returned any more, **other
-  than hand awards**, found with one query that excludes the (content type, id) pairs still returned
-  and deleted without loading the rows.
+  than hand awards**, selected by one query that excludes the (content type, id) pairs still
+  returned and passed to `AwardQuerySet.revoke()`, so only the awards taken back are loaded and each
+  gets `badge_revoked`.
 - A person with no key, or not signed in, is skipped; a disabled badge is skipped (neither awarded
   nor taken back).
 - `CheckResult` carries `awarded` (the new awards) and `revoked` (a count) and `badges.check`
@@ -155,8 +158,7 @@ package has no side effect beyond defining names.
 
 ### Watched models (`apps.py`) — US1
 
-One receiver for every watched model, connected for `post_save` and `post_delete` in `ready()`.
-It collects the people each saved or deleted object is about from every definition that watches
+One `post_save` and one `post_delete` receiver, connected in `ready()` with no sender, which returns at once for a model no badge watches (`registry.watching(sender)` is empty), so a registry swapped in by a test watches what it defines. It collects the people each saved or deleted object is about from every definition that watches
 that model, and schedules one `transaction.on_commit` that checks each person against those
 definitions only. A rolled-back change never reaches `on_commit`; a path that leads nowhere
 (`None`) yields nobody.
@@ -175,17 +177,16 @@ increment and recount only move on real changes; progress is written only when i
 - **`PersonBadges(user)`**: `earned` (one `EarnedBadge` per enabled badge held, newest first, built
   from one query with `select_related`; the objects of a per-object badge are fetched by
   `prefetch_related("earned_for")`, which costs one query per distinct model, not per object),
-  `featured` (earned, featured and not hidden), `featured_limit`, `can_feature_more`,
+  `featured(viewer)` (earned, featured and not hidden; **a secret badge is left out unless the viewer is the person or holds that badge themselves**, decided in Python with at most one query for the viewer's held secret badges and none when no featured badge is secret), `featured_limit`, `can_feature_more`,
   `in_progress` (enabled, not secret, not per-object, value above zero, no tier held, closest
   first) and `top_tiers` (one aggregate query for the person's highest tier per badge, independent
   of `earned`, so the page of every badge does not load the person's awards). A user with no key
   gets empty results with no query.
-- **The template tag** `person_badges` (US4) returns a `PersonBadges`.
+- **The template tag** `person_badges` (US4) takes the context, reads the viewer from `request.user`, and returns a `PersonBadges`; the featured component asks it for `featured(viewer)`. The shared `badge` component draws what it is given and knows nothing of viewers; the lock for a secret badge is drawn only by `card`, where the viewer's holdings are already in context.
 
 ### The Badges page and its choices (`views.py`, `urls.py`, `menus.py`) — US2
 
-`AccountBadgesView` (`LoginRequiredMixin`, `MVPTemplateView`) puts `mine` and the page-of-every-badge
-address (a reverse of `list_url` that returns an empty string on `NoReverseMatch`) in the context.
+`AccountBadgesView` (`LoginRequiredMixin`, `MVPTemplateView`) puts `mine` and the route name from `list_url` in the context; the template links with `{% url name as … %}`, which draws nothing when the name does not resolve.
 `AwardChoiceView` accepts POST only. A table maps `(choice, on)` to the update and the message:
 feature on (refused at the limit with a warning), feature off, hide on (also stops featuring), hide
 off. A choice names `feature` or `hide`; anything else is a 404 (the URL pattern is restricted to
@@ -203,7 +204,7 @@ overview card is one line in `mvp_community/templates/mvp/account/overview.html`
 `PersonBadges(user).top_tiers` (empty for a signed-out viewer), and the link to the person's Badges
 page when the app's URLs are included. Options pass through `as_view()`. A secret badge the viewer
 does not hold is drawn by the card component with only a lock, the words "Secret badge" and its
-count.
+count, and its card carries no id or anchor made from the slug.
 
 ### The components (`templates/cotton/mvp_community/badges/`) — US1 builds five, the rest by story
 
@@ -224,15 +225,18 @@ form per row, the choice being on the button (`name="on" value="1"`).
   tier for a badge with more than one, grouped under the badge, the first tier first), for every
   enabled badge, code badges included; it refuses a tier the person holds. Saving goes through
   `Award.objects.grant(..., by=request.user)`, so the count, the signal and `by_hand` are the same
-  as `badges.award`. An existing award is read-only. Deleting one or many goes through
+  as `badges.award`; `save_model` copies the new award's key onto the form's instance (`clean` already
+  refuses a held tier, so `None` arises only in a race, reported as the same form error). The admin
+  offers no object, so a hand award of a once-per-object badge stores none: it counts as one award
+  with no object, in `times` on the Badges page, listing no object. An existing award is read-only. Deleting one or many goes through
   `AwardQuerySet.revoke()`.
-- `ProgressAdmin`: read-only, filtered by badge.
+- `ProgressAdmin`: read-only (no add, change or delete permission), filtered by badge.
 
 ### Integrations — US6
 
 `mvp_community/integrations/notifications/badges.py` registers the "Badge earned" type and a
 `badge_awarded` receiver that sends one notification to the earner unless `backfill`;
-`mvp_community/integrations/activity/badges.py` registers `Badge` with activity and writes one entry
+`mvp_community/integrations/activity/badges.py` registers `Badge` with activity (never `Award`: registration adds a relation that would delete entries when an award is taken back, against FR-030) and writes one entry
 unless `backfill` or the badge is secret. `BadgesConfig.ready()` imports each only when its package
 is installed, so the badges app itself imports neither.
 
@@ -254,8 +258,7 @@ Mirror the source tree under `tests/test_contrib/test_badges/` (`test_definition
 `tests/test_integrations/test_notifications/test_badges.py` and
 `tests/test_integrations/test_activity/test_badges.py`, component tests in
 `tests/test_templates/test_badges_components.py`, template overrides under
-`tests/templates/overrides/`. Registry state is isolated per test by a fixture in the badges test
-package; no test depends on the demo's badge definitions. What is tested, by scenario, follows the
+`tests/templates/overrides/`. Registry state is isolated per test by a fixture in `tests/conftest.py` that swaps in an empty registry, calls `sync()` for the badges a test defines and deletes the rows inside the test's transaction; no test depends on the demo's badge definitions. What is tested, by scenario, follows the
 spec's acceptance scenarios; the following need more than an ordinary test:
 
 1. **Races** (SC-002): two grants for the same tier — the second returns `None` and one row exists,
@@ -266,7 +269,7 @@ spec's acceptance scenarios; the following need more than an ordinary test:
 4. **Query counts** (SC-007, FR-031): `django_assert_num_queries` equal for 3 and for 30 badges on the
    Badges page and the page of every badge.
 5. **Secret badges** (SC-005): rendered HTML of the page of every badge, signed out and as a person
-   who does not hold it, contains none of the name, description, icon name or tier names.
+   who does not hold it, contains none of the name, description, slug, icon name or tier names, and so does the featured component; the holder sees it in full.
 6. **UUID users** (scenario 18): the `uuid_person` fixture grants, checks and features.
 7. **The base install**: `tests/test_smoke.py` gains the badges app in its `INSTALLED_APPS` and
    still imports every module outside the integrations with each extra's packages blocked; a fresh
@@ -304,5 +307,4 @@ catalogue.
 
 ## Story order
 
-US1 (four dispatch groups) → US2 → US3 → US4 → US5 and US6 (independent of each other; built side
-by side when two Implementers are free) → the last group: demo seed, catalogue, closing checks.
+US1 (four dispatch groups) → US2 → US3 → US4 → US5 → US6 → the catalogue, one after another: US5 and US6 both write `docs/developer/badges.md`.

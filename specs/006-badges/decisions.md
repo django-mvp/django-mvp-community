@@ -127,3 +127,44 @@ acceptance scenario is tested there.
 **Revisit if**: a second consumer of the components appears outside this package.
 
 **ADR:** none — build order only.
+
+## Taken from the design review
+
+## D6 — A secret badge a person features shows on a profile only to people who may see it
+
+**Decision**: the featured badges component leaves out a secret badge unless the viewer is the person
+or holds that badge themselves. The shared one-badge component draws what it is given and knows
+nothing of viewers; the lock is drawn only on the page of every badge.
+
+**Why**: a person may feature any badge they hold, a secret one included, and the specification says
+a secret badge's name, description, icon and tiers appear only to people who hold it (FR-023, SC-005).
+The profile component is the one place that could show it to someone else. The reading closest to the
+approved text is to leave it out for them, rather than to draw a locked badge on someone's profile.
+
+**Revisit if**: people should be able to show off a secret badge once earned.
+
+**ADR:** none — follows the specification's secret-badge rule.
+
+## D7 — A badge added to the code gets its row at the next migrate or sweep
+
+**Decision**: rows are made after `migrate` and by `badges_sweep`; a check skips a badge with no row
+yet. The post-migrate receiver does nothing when the badge table is not in the migration state.
+
+**Why**: creating rows lazily on every check was extra work for a case a deployment already covers by
+running `migrate`; the receiver guard keeps `migrate mvp_community_badges zero` working.
+
+**Revisit if**: projects add badges without running migrations.
+
+**ADR:** none — implementation detail.
+
+## D8 — A hand award of a once-per-object badge has no object
+
+**Decision**: the admin offers no object, so a hand award of a once-per-object badge stores none, counts
+once on the person's Badges page, and lists no object.
+
+**Why**: the specification lets staff award any enabled badge by hand and the admin form has no way to
+name an object.
+
+**Revisit if**: staff need to award a badge for a particular object.
+
+**ADR:** none — a limit of the admin form.
