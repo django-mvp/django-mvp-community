@@ -6,6 +6,9 @@ from collections import defaultdict
 from collections.abc import Iterable
 from dataclasses import dataclass, field
 
+from django.contrib.contenttypes.models import ContentType
+from django.db.models import Model, Q
+
 from .definitions import BadgeDefinition
 from .models import Award, Badge, Progress
 from .registry import registry
@@ -118,9 +121,14 @@ class BadgeChecker:
         for user in people:
             for definition, row in checked:
                 mine = held[(user.pk, row.pk)]
-                value = self.check_tiers(
-                    user, definition, row, mine, backfill, result, taken
-                )
+                if definition.per_object:
+                    value = self.check_objects(
+                        user, definition, row, mine, backfill, result
+                    )
+                else:
+                    value = self.check_tiers(
+                        user, definition, row, mine, backfill, result, taken
+                    )
                 self.store_progress(user, row, value, progress.get((user.pk, row.pk)))
         if taken:
             result.revoked += Award.objects.filter(pk__in=taken).revoke()
@@ -152,6 +160,52 @@ class BadgeChecker:
         if definition.revocable:
             taken.extend(a.pk for a in mine if a.tier not in reached and not a.by_hand)
         return value
+
+    def check_objects(self, user, definition, row, held, backfill, result) -> int:
+        """Award a badge earned once per object for each object not yet awarded.
+
+        A revocable badge takes back the person's awards for objects no longer
+        returned, other than awards made by hand. They are selected by one query
+        and handed to ``revoke``, so only they are loaded.
+
+        Args:
+            user: The person.
+            definition: The badge's definition.
+            row: The badge's row.
+            held: The awards the person holds of the badge.
+            backfill: True when the sweep found the awards.
+            result: Collects the awards made and the number taken back.
+
+        Returns:
+            How many objects the badge returned.
+        """
+        returned: dict[tuple[int, str], Model] = {}
+        for obj in definition.objects(user):
+            content_type = ContentType.objects.get_for_model(obj)
+            returned.setdefault((content_type.pk, str(obj.pk)), obj)
+        have = {(a.content_type_id, a.object_id) for a in held}
+        for key, obj in returned.items():
+            if key not in have:
+                award = Award.objects.grant(user, row, obj=obj, backfill=backfill)
+                if award is not None:
+                    result.awarded.append(award)
+        if definition.revocable and any(
+            a.object_id is not None
+            and not a.by_hand
+            and (a.content_type_id, a.object_id) not in returned
+            for a in held
+        ):
+            ids_by_type = defaultdict(list)
+            for content_type_id, object_id in returned:
+                ids_by_type[content_type_id].append(object_id)
+            still_returned = Q()
+            for content_type_id, ids in ids_by_type.items():
+                still_returned |= Q(content_type=content_type_id, object_id__in=ids)
+            revoking = Award.objects.filter(
+                user=user, badge=row, by_hand=False, object_id__isnull=False
+            ).exclude(still_returned)
+            result.revoked += revoking.revoke()
+        return len(returned)
 
     def store_progress(self, user, row, value: int, stored: Progress | None) -> None:
         """Store how far a person is, when it changed.

@@ -18,7 +18,7 @@ from mvp_community.contrib import badges
 from mvp_community.contrib.badges.checker import BadgeChecker
 from mvp_community.contrib.badges.models import Award, Badge, Progress
 from mvp_community.contrib.badges.signals import badge_awarded, badge_revoked
-from tests.factories import UserFactory
+from tests.factories import GroupFactory, UserFactory
 
 # A project whose user model is keyed by a UUID from the start, as a host
 # project's is. The person's key cannot be swapped in after the models exist.
@@ -104,6 +104,25 @@ def heard(signal):
 def numbers():
     """What each badge measures, by person: tests change it between checks."""
     return {}
+
+
+@pytest.fixture
+def returned():
+    """What each person's badge returns to be earned for, by person."""
+    return {}
+
+
+@pytest.fixture
+def define_per_object(define_badge, returned):
+    """Define a badge earned once per object, reading ``returned`` for the person."""
+
+    def define(slug="popular", **attributes):
+        def objects(self, user):
+            return returned.get(user.pk, [])
+
+        return define_badge(slug, per_object=True, objects=objects, **attributes)
+
+    return define
 
 
 @pytest.fixture
@@ -442,3 +461,163 @@ print(json.dumps({
         )
 
         assert found == {"awarded": [1, 2], "again": 0}
+
+
+class TestCheckObjects:
+    def test_each_object_returned_is_awarded_and_progress_is_how_many(
+        self, define_per_object, returned, person
+    ) -> None:
+        row = define_per_object()
+        groups = GroupFactory.create_batch(3)
+        returned[person.pk] = groups
+
+        result = badges.check(person)
+
+        held = Award.objects.filter(user=person, badge=row)
+        assert {a.object_id for a in held} == {str(g.pk) for g in groups}
+        assert {a.content_type.model_class() for a in held} == {type(groups[0])}
+        assert len(result.awarded) == 3
+        assert Progress.objects.get(user=person, badge=row).value == 3
+
+    def test_checking_again_adds_nothing(
+        self, define_per_object, returned, person
+    ) -> None:
+        define_per_object()
+        returned[person.pk] = GroupFactory.create_batch(2)
+        badges.check(person)
+
+        result = badges.check(person)
+
+        assert result.awarded == []
+        assert Award.objects.filter(user=person).count() == 2
+
+    def test_an_object_returned_twice_is_awarded_once(
+        self, define_per_object, returned, person
+    ) -> None:
+        row = define_per_object()
+        group = GroupFactory()
+        returned[person.pk] = [group, group]
+
+        badges.check(person)
+
+        assert Award.objects.filter(user=person).count() == 1
+        assert Progress.objects.get(user=person, badge=row).value == 1
+
+    def test_a_new_object_is_awarded_on_its_own_award(
+        self, define_per_object, returned, person
+    ) -> None:
+        define_per_object()
+        first, second = GroupFactory.create_batch(2)
+        returned[person.pk] = [first]
+        badges.check(person)
+        returned[person.pk] = [first, second]
+
+        result = badges.check(person)
+
+        assert [a.object_id for a in result.awarded] == [str(second.pk)]
+
+    def test_a_revocable_badge_takes_back_the_award_for_an_object_no_longer_returned(
+        self, define_per_object, returned, person
+    ) -> None:
+        row = define_per_object(revocable=True)
+        kept, dropped = GroupFactory.create_batch(2)
+        returned[person.pk] = [kept, dropped]
+        badges.check(person)
+        returned[person.pk] = [kept]
+
+        with heard(badge_revoked) as sent:
+            result = badges.check(person)
+
+        assert result.revoked == 1
+        assert [s["award"].object_id for s in sent] == [str(dropped.pk)]
+        left = Award.objects.filter(user=person, badge=row)
+        assert [a.object_id for a in left] == [str(kept.pk)]
+        assert Badge.objects.get(pk=row.pk).award_count == 1
+
+    def test_a_badge_that_is_not_revocable_keeps_the_award(
+        self, define_per_object, returned, person
+    ) -> None:
+        define_per_object()
+        returned[person.pk] = GroupFactory.create_batch(2)
+        badges.check(person)
+        returned[person.pk] = []
+
+        result = badges.check(person)
+
+        assert result.revoked == 0
+        assert Award.objects.filter(user=person).count() == 2
+
+    def test_a_hand_award_stays_when_its_object_is_no_longer_returned(
+        self, define_per_object, returned, person
+    ) -> None:
+        row = define_per_object(revocable=True)
+        by_hand, earned = GroupFactory.create_batch(2)
+        Award.objects.grant(person, row, obj=by_hand, by=UserFactory())
+        returned[person.pk] = [earned]
+        badges.check(person)
+        returned[person.pk] = []
+
+        result = badges.check(person)
+
+        assert result.revoked == 1
+        left = Award.objects.get(user=person, badge=row)
+        assert (left.object_id, left.by_hand) == (str(by_hand.pk), True)
+
+    def test_an_object_awarded_by_hand_is_not_awarded_again_when_returned(
+        self, define_per_object, returned, person
+    ) -> None:
+        row = define_per_object()
+        group = GroupFactory()
+        Award.objects.grant(person, row, obj=group, by=UserFactory())
+        returned[person.pk] = [group]
+
+        result = badges.check(person)
+
+        assert result.awarded == []
+        assert Award.objects.get(user=person, badge=row).by_hand is True
+
+    def test_taking_back_awards_uses_no_more_queries_for_more_awards(
+        self, define_per_object, returned
+    ) -> None:
+        define_per_object(revocable=True)
+        counts = []
+        for how_many in (3, 30):
+            user = UserFactory()
+            returned[user.pk] = GroupFactory.create_batch(how_many)
+            badges.check(user)
+            returned[user.pk] = []
+            with CaptureQueriesContext(connection) as queries:
+                badges.check(user)
+            counts.append(len(queries))
+            assert Award.objects.filter(user=user).count() == 0
+
+        assert counts[0] == counts[1]
+
+    def test_objects_keyed_by_a_uuid_are_awarded_like_any_other(self) -> None:
+        found = run(
+            UUID_PROJECT
+            % """
+@badges.register
+class Popular(badges.BadgeDefinition):
+    slug = "popular"
+    per_object = True
+    revocable = True
+    shown = [person]
+
+    def objects(self, user):
+        return self.shown
+
+BadgeChecker().sync()
+first = badges.check(person)
+again = badges.check(person)
+Popular.shown = []
+gone = badges.check(person, slugs=["popular"])
+print(json.dumps({
+    "awarded": len([a for a in first.awarded if a.badge.slug == "popular"]),
+    "again": len([a for a in again.awarded if a.badge.slug == "popular"]),
+    "revoked": gone.revoked,
+}))
+"""
+        )
+
+        assert found == {"awarded": 1, "again": 0, "revoked": 1}
