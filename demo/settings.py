@@ -34,6 +34,8 @@ CSRF_COOKIE_SECURE = False
 INSTALLED_APPS = [
     "demo",
     "mvp_community",
+    # Badges: an app of its own, with its own tables.
+    "mvp_community.contrib.badges",
     # The notifications extra: the package it is built on.
     "generic_notifications",
     "actstream",
@@ -166,6 +168,25 @@ EASY_ICONS = {
             "activity.following": "bi bi-check2",
             "activity.unfollow": "bi bi-x-lg",
             "people": "bi bi-people",
+            "posts": "bi bi-file-earmark-text",
+            "badges": "bi bi-award",
+            "badges.secret": "bi bi-lock-fill",
+            "badges.featured": "bi bi-star-fill",
+            "badges.unfeature": "bi bi-star",
+            "badges.hidden": "bi bi-eye-slash",
+            "badges.show": "bi bi-eye",
+            "badges.earned": "bi bi-check2-circle",
+            # The demo's own badges.
+            "badges.post": "bi bi-pencil-square",
+            "badges.writer": "bi bi-journal-text",
+            "badges.comment": "bi bi-chat-left-text",
+            "badges.popular": "bi bi-fire",
+            "badges.connected": "bi bi-people-fill",
+            "badges.night": "bi bi-moon-stars-fill",
+            "badges.conversation": "bi bi-chat-quote",
+            "badges.founder": "bi bi-flag-fill",
+            "badges.bug": "bi bi-bug-fill",
+            "badges.sunrise": "bi bi-sunrise",
         },
     },
 }
@@ -248,3 +269,7 @@ PUSH_NOTIFICATIONS_SETTINGS = {
 # The icon every push shows. Browsers draw a PNG wherever they show one, and
 # not all of them draw an SVG.
 MVP_COMMUNITY_PUSH_ICON = "brand/pwa/icon-192.png"
+
+# Badges: how many a person can feature on their profile, and the route of the
+# page listing every badge, which the demo mounts at /badges/.
+MVP_COMMUNITY_BADGES = {"featured_limit": 3, "list_url": "badges"}

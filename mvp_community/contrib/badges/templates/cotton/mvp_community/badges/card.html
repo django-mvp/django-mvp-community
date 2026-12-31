@@ -1,0 +1,47 @@
+{# @description One badge on the page of every badge: its medal, name, what it takes, its tiers, and how many people earned it. A secret badge the viewer has not earned shows only that it exists and how many earned it. #}
+{# @prop badge:text | description:"The badge." #}
+{# @prop held:text | description:"The viewer's highest tier of it, or nothing when they have not earned it." #}
+{% load i18n %}
+<c-vars badge held />
+{% firstof held.variant "primary" as colour %}
+<c-card id="badge-{{ badge.slug }}" class="h-full" only>
+  <c-card.body class="h-full">
+    {% if badge.secret and not held %}
+      <div class="flex items-start gap-4">
+        <c-mvp_community.badges.medal locked only />
+        <div class="min-w-0 flex-1 flex flex-col gap-1">
+          <h2 class="font-semibold">{% trans "Secret badge" %}</h2>
+          <c-mvp.text muted tight size="sm" only>{% trans "Revealed when you earn it." %}</c-mvp.text>
+        </div>
+      </div>
+    {% else %}
+      <div class="flex items-start gap-4">
+        <c-mvp_community.badges.medal :icon="badge.display_icon" :variant="colour" :earned="held" only />
+        <div class="min-w-0 flex-1 flex flex-col gap-1">
+          <h2 class="font-semibold break-words">{{ badge.display_name }}</h2>
+          {% if badge.display_description %}<c-mvp.text muted tight size="sm" class="break-words" :text="badge.display_description" only />{% endif %}
+        </div>
+      </div>
+      {% if badge.tiers|length > 1 %}
+        <ul class="flex flex-wrap gap-2" aria-label="{% trans "Tiers" %}">
+          {% for tier in badge.tiers %}
+            <li>{% if held and tier.number <= held.number %}<c-mvp_community.badges.tier :tier="tier" threshold only />{% else %}<c-mvp_community.badges.tier :tier="tier" threshold outline only />{% endif %}</li>
+          {% endfor %}
+        </ul>
+      {% endif %}
+    {% endif %}
+    <div class="flex flex-wrap items-center justify-between gap-2 pt-1 text-sm">
+      <span class="inline-flex items-center gap-1 text-base-content/60">
+        <c-icon name="people" only />
+        {% if badge.award_count %}
+          {% blocktrans count count=badge.award_count %}Earned by {{ count }} person{% plural %}Earned by {{ count }} people{% endblocktrans %}
+        {% else %}
+          {% trans "Not earned yet" %}
+        {% endif %}
+      </span>
+      {% if held %}
+        <c-badge size="sm" soft variant="success" class="gap-1" only><c-icon name="badges.earned" only />{% if held.only %}{% trans "You have it" %}{% else %}{% blocktrans with tier=held.name %}You have {{ tier }}{% endblocktrans %}{% endif %}</c-badge>
+      {% endif %}
+    </div>
+  </c-card.body>
+</c-card>

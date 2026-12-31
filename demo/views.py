@@ -19,6 +19,7 @@ from generic_notifications.registry import registry
 from mvp.views import MVPTemplateView
 from push_notifications.models import WebPushDevice
 
+from demo.models import Post
 from demo.notifications import ReplyReceived
 from demo.push_samples import SAMPLES
 from mvp_community.integrations.activity.views import ActivityFeedView
@@ -217,3 +218,36 @@ class SendPushView(LoginRequiredMixin, View):
             "Browsers with push turned on show it now.",
         )
         return redirect(f"{reverse('push_preview')}#{key}")
+
+
+class PostsView(MVPTemplateView):
+    """The demo's posts, and a way to write one, so a badge can be earned live."""
+
+    template_name = "demo/posts.html"
+    page_title = "Posts"
+    page_lead = "Write a post to earn the First post badge and move towards Writer."
+    breadcrumbs = [{"text": "Posts"}]
+
+    def get_context_data(self, **kwargs):
+        """Add the newest posts, with how many comments each has."""
+        from django.db.models import Count
+
+        context = super().get_context_data(**kwargs)
+        context["posts"] = (
+            Post.objects.select_related("author")
+            .annotate(comment_count=Count("comments"))
+            .order_by("-created")[:20]
+        )
+        return context
+
+
+class WritePostView(LoginRequiredMixin, View):
+    """Save a post for the signed-in person. Its badges are checked when it is saved."""
+
+    def post(self, request):
+        """Save the post and go back to the list."""
+        title = request.POST.get("title", "").strip()[:120]
+        if title:
+            Post.objects.create(author=request.user, title=title)
+            messages.success(request, "Posted.")
+        return redirect("posts")

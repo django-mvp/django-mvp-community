@@ -1078,7 +1078,7 @@ requires-dist = [
     { name = "requests", marker = "extra == 'push'", specifier = ">=2.31" },
     { name = "ua-parser", marker = "extra == 'push'", specifier = ">=1.0" },
 ]
-provides-extras = ["notifications", "push", "mail", "activity", "sharecards"]
+provides-extras = ["notifications", "push", "mail", "activity", "sharecards", "badges"]
 
 [package.metadata.requires-dev]
 dev = [

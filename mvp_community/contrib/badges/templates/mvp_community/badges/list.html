@@ -1,0 +1,22 @@
+{% extends "page_view.html" %}
+{% load i18n mvp_community_badges %}
+{% block page.actions %}
+  {% if request.user.is_authenticated %}
+    {% url "mvp_community_badges:mine" as mine_url %}
+    {% if mine_url %}<c-button href="{{ mine_url }}" ghost size="sm" icon="badges.earned" text="{% trans "Your badges" %}" only />{% endif %}
+  {% endif %}
+{% endblock page.actions %}
+{% block page.content %}
+  {% if page_obj.paginator.count %}
+    <c-mvp.grid md="2" xl="3">
+      {% for badge in page_obj %}
+        <c-mvp_community.badges.card :badge="badge" :held="mine|tier_of:badge" only />
+      {% endfor %}
+    </c-mvp.grid>
+    <c-mvp.page.list.footer :page_obj="page_obj" size="sm" />
+  {% else %}
+    <c-card only><c-card.body>
+      <c-mvp.page.list.empty icon="badges" heading="{% trans "No badges yet" %}" only />
+    </c-card.body></c-card>
+  {% endif %}
+{% endblock page.content %}

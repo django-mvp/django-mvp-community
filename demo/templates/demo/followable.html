@@ -9,5 +9,6 @@
   </c-mvp.page.side>
 {% endblock page.side %}
 {% block page.content %}
+  {% if kind == "Person" %}<c-mvp_community.badges.featured :user="object" />{% endif %}
   <c-mvp_community.activity.recent :object="object" limit="20" />
 {% endblock page.content %}

@@ -9,10 +9,13 @@ from demo.views import (
     OverviewView,
     PeopleView,
     PersonView,
+    PostsView,
     PushPreviewView,
     SendNotificationView,
     SendPushView,
+    WritePostView,
 )
+from mvp_community.contrib.badges.views import BadgeListView
 from mvp_community.integrations.activity.views import ActivityFeedView
 
 urlpatterns = [
@@ -53,6 +56,16 @@ urlpatterns = [
         GroupActivityView.as_view(),
         name="group_activity",
     ),
+    path("posts/", PostsView.as_view(), name="posts"),
+    path("posts/write/", WritePostView.as_view(), name="write_post"),
+    # The page of every badge is mounted where the project likes, and named in
+    # MVP_COMMUNITY_BADGES["list_url"] so the Badges page links to it.
+    path(
+        "badges/",
+        BadgeListView.as_view(page_lead="Every badge you can earn here."),
+        name="badges",
+    ),
+    path("", include("mvp_community.contrib.badges.urls")),
     path("", include("mvp_community.integrations.notifications.urls")),
     path("", include("mvp_community.integrations.activity.urls")),
     path("", include("mvp_community.integrations.push.urls")),

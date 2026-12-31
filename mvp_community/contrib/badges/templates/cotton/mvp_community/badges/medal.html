@@ -1,0 +1,11 @@
+{# @description A badge's picture: its icon in a hexagon, coloured for the tier held. Grey when not earned, and a lock for a secret badge not earned. Decorative: the badge's name beside it carries the meaning. #}
+{# @prop icon:text | default:"badges" | description:"The icon's name." #}
+{# @prop variant:text | default:"primary" | description:"The tier's colour, a daisyUI variant such as warning." #}
+{# @prop earned:boolean | description:"Draw it in the tier's colour. Without it the medal is grey." #}
+{# @prop locked:boolean | description:"A secret badge not earned: draw a lock instead of the icon." #}
+{# @prop size:select[sm,md] | default:"md" | description:"sm beside a line of text, md beside a heading." #}
+<c-vars icon="badges" variant="primary" earned locked size="md" />
+{% firstof variant "primary" as colour %}
+<c-mask shape="hexagon" class="{% if size == 'sm' %}size-8 text-base{% else %}size-12 text-xl{% endif %} shrink-0 inline-flex items-center justify-center {% if earned %}bg-{{ colour }} text-{{ colour }}-content{% else %}bg-base-300 text-base-content/60{% endif %}" aria-hidden="true" only>
+  <c-icon name="{% if locked %}badges.secret{% else %}{{ icon }}{% endif %}" only />
+</c-mask>
