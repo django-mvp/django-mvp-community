@@ -20,12 +20,13 @@ class EarnedBadge:
         badge: The badge.
         awards: Every award of the badge the person holds, one per tier, or one
             per tier and object for a badge earned once per object.
-        value: The number the badge last measured for the person, if it has.
+        value: The number the badge last measured for the person, 0 when it has
+            measured none.
     """
 
     badge: Badge
     awards: list[Award] = field(default_factory=list)
-    value: int | None = None
+    value: int = 0
 
     @property
     def top(self) -> Award:
@@ -141,7 +142,7 @@ class PersonBadges:
             ).values_list("badge_id", "value")
         )
         for badge_id, entry in by_badge.items():
-            entry.value = values.get(badge_id)
+            entry.value = values.get(badge_id, 0)
         return sorted(
             by_badge.values(),
             key=lambda entry: (entry.earned_at, entry.badge.pk),

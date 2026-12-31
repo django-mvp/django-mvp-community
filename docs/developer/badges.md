@@ -359,7 +359,7 @@ An `EarnedBadge` has these attributes:
 | `awards` | Every award of it the person holds. |
 | `tier` | The highest tier held, as a tier. |
 | `earned_at` | When that tier was earned. |
-| `value` | The number the badge last measured, or `None`. |
+| `value` | The number the badge last measured, or 0 when it has measured none. |
 | `next_tier` | The next tier to reach. `None` at the top tier, and for a badge earned once for each object. |
 | `featured` | True when any award of the badge is featured. |
 | `hidden` | True when every award of the badge is hidden. |

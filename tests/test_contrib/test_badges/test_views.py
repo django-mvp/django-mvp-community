@@ -108,6 +108,19 @@ class TestAccountBadgesView:
         earned = client.get(PAGE_URL).context["mine"].earned
         assert next(e for e in earned if e.badge.slug == "ladder").next_tier is None
 
+    def test_a_first_tier_given_by_hand_with_no_progress_reads_zero(
+        self, client, signed_in, define_badge
+    ) -> None:
+        ladder = define_badge("ladder", tiers=[Tier(1), Tier(10)])
+        award(signed_in, ladder, tier=1)
+
+        page = BeautifulSoup(client.get(PAGE_URL).content, "html.parser")
+
+        bar = page.select_one("#badge-ladder progress")
+        assert bar["value"] == "0"
+        assert "None" not in bar.get("aria-label", "")
+        assert "None" not in page.select_one("#badge-ladder").get_text()
+
     def test_a_badge_awarded_by_hand_names_who_awarded_it(
         self, client, signed_in, define_badge
     ) -> None:
