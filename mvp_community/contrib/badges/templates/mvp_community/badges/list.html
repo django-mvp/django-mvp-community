@@ -1,5 +1,5 @@
 {% extends "page_view.html" %}
-{% load i18n mvp_community_badges %}
+{% load i18n %}
 {% block page.actions %}
   {% if request.user.is_authenticated %}
     {% url "mvp_community_badges:mine" as mine_url %}
@@ -10,7 +10,7 @@
   {% if page_obj.paginator.count %}
     <c-mvp.grid md="2" xl="3">
       {% for badge in page_obj %}
-        <c-mvp_community.badges.card :badge="badge" :held="mine|tier_of:badge" only />
+        <c-mvp_community.badges.card :badge="badge" :held="badge.held" only />
       {% endfor %}
     </c-mvp.grid>
     <c-mvp.page.list.footer :page_obj="page_obj" size="sm" />

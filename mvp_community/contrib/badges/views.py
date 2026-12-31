@@ -103,5 +103,7 @@ class BadgeListView(MVPListView):
     def get_context_data(self, **kwargs):
         """Add the signed-in person's tier of each badge."""
         context = super().get_context_data(**kwargs)
-        context["mine"] = PersonBadges(self.request.user)
+        tiers = PersonBadges(self.request.user).top_tiers
+        for badge in context["page_obj"]:
+            badge.held = tiers.get(badge.pk)
         return context
