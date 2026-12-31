@@ -24,6 +24,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 <!-- scriv-insert-here -->
 
+## [v0.3.0] - 2026-12-31
+
+### Changed
+
+- The package's rules now allow models and migrations in a feature that no maintained package provides. Such a feature is its own Django app under `mvp_community.contrib`, which a project adds to `INSTALLED_APPS` separately, so a project that does not use it gets no tables. The notification, mail and activity features still add none.
+- Badges are added to the goals and the roadmap.
+
+### Fixed
+
+- Push notifications are sent again in a project whose user model has a UUID primary key. Building the push's Mark as read link failed for those users, so every push but the one sent when push is turned on was dropped.
+
 ## [v0.2.3] - 2026-12-28
 
 ### Changed
