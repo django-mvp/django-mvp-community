@@ -601,6 +601,27 @@ class TestBadgeListView:
             assert word in page
         assert 'data-locked="true"' not in page
 
+    def test_a_secret_badge_icon_is_drawn_only_for_someone_who_holds_it(
+        self, client, person, define_badge, settings
+    ) -> None:
+        secret = define_badge(
+            "night-owl", icon="badges.popular", secret=True, tiers=NIGHT
+        )
+        icon_class = settings.EASY_ICONS["default"]["icons"]["badges.popular"]
+        assert icon_class
+        award(person, secret)
+        set_count(secret, 12)
+
+        pages = {"signed out": client.get(LIST_URL).content.decode()}
+        client.force_login(UserFactory())
+        pages["not holding it"] = client.get(LIST_URL).content.decode()
+
+        for who, page in pages.items():
+            assert 'data-locked="true"' in page
+            assert icon_class not in page, f"icon drawn for someone {who}"
+        client.force_login(person)
+        assert icon_class in client.get(LIST_URL).content.decode()
+
     def test_more_than_thirty_badges_are_split_into_pages(
         self, client, define_badge
     ) -> None:
