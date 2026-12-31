@@ -480,3 +480,206 @@ class TestAwardChoiceView:
         ]
         assert [button["value"] for button in buttons] == [value]
         assert buttons[0]["type"] == "submit"
+
+
+LIST_URL = "/badges/"
+NIGHT = [Tier(1, "Dusk"), Tier(5, "Midnight")]
+
+
+def set_count(badge, count):
+    type(badge).objects.filter(pk=badge.pk).update(award_count=count)
+
+
+class TestBadgeListView:
+    def test_anyone_sees_each_enabled_badge_once_most_people_first_then_slug(
+        self, client, define_badge
+    ) -> None:
+        for slug, count in [("b", 2), ("a", 2), ("top", 9), ("none", 0)]:
+            set_count(define_badge(slug), count)
+        off = define_badge("off")
+        set_count(off, 50)
+        off.enabled = False
+        off.save()
+
+        response = client.get(LIST_URL)
+
+        listed = [badge.slug for badge in response.context["page_obj"]]
+        assert listed == ["top", "a", "b", "none"]
+        assert 'id="badge-off"' not in response.content.decode()
+
+    def test_a_badge_with_several_tiers_lists_them_and_one_with_a_tier_does_not(
+        self, client, define_badge
+    ) -> None:
+        define_badge("ladder", tiers=LADDER)
+        define_badge("solo")
+
+        page = BeautifulSoup(client.get(LIST_URL).content, "html.parser")
+
+        ladder = page.find(id="badge-ladder")
+        assert [
+            li["data-tier"] for li in ladder.find_all("li", attrs={"data-tier": True})
+        ] == ["1", "2", "3"]
+        assert not page.find(id="badge-solo").find_all("li", attrs={"data-tier": True})
+
+    def test_a_person_sees_their_highest_tier_and_which_tiers_they_reached(
+        self, client, signed_in, define_badge
+    ) -> None:
+        ladder = define_badge("ladder", tiers=LADDER)
+        other = define_badge("other", tiers=LADDER)
+        award(signed_in, ladder, tier=1)
+        award(signed_in, ladder, tier=2)
+
+        response = client.get(LIST_URL)
+
+        assert response.context["held"] == {ladder.pk: ladder.tier(2)}
+        page = BeautifulSoup(response.content, "html.parser")
+        mine, rest = page.find(id="badge-ladder"), page.find(id="badge-other")
+        assert mine["data-held"] == "2"
+        assert [
+            li["data-reached"] for li in mine.find_all("li", attrs={"data-tier": True})
+        ] == ["true", "true", "false"]
+        assert rest["data-held"] == ""
+        assert {
+            li["data-reached"] for li in rest.find_all("li", attrs={"data-tier": True})
+        } == {"false"}
+        assert other.pk not in response.context["held"]
+
+    def test_someone_not_signed_in_gets_the_page_without_any_persons_tiers(
+        self, client, person, define_badge
+    ) -> None:
+        award(person, define_badge("ladder", tiers=LADDER))
+
+        response = client.get(LIST_URL)
+
+        assert response.status_code == 200
+        assert response.context["held"] == {}
+        assert (
+            BeautifulSoup(response.content, "html.parser").find(id="badge-ladder")[
+                "data-held"
+            ]
+            == ""
+        )
+
+    def test_a_secret_badge_is_told_to_nobody_who_does_not_hold_it(
+        self, client, person, define_badge
+    ) -> None:
+        secret = define_badge(
+            "night-owl",
+            name="Night Owl",
+            description="Posted after midnight.",
+            icon="badges.night",
+            secret=True,
+            tiers=NIGHT,
+        )
+        define_badge("plain", name="Plain", tiers=[1])
+        stranger = UserFactory()
+        award(person, secret)
+        set_count(secret, 12)
+        secret_words = (
+            "Night Owl",
+            "Posted after midnight",
+            "night-owl",
+            "badges.night",
+            "Dusk",
+            "Midnight",
+        )
+
+        pages = {"signed out": client.get(LIST_URL).content.decode()}
+        client.force_login(stranger)
+        pages["not holding it"] = client.get(LIST_URL).content.decode()
+
+        for who, page in pages.items():
+            for word in secret_words:
+                assert word not in page, f"{word} shown to someone {who}"
+            assert 'data-locked="true"' in page
+            assert 'data-count="12"' in page
+
+        client.force_login(person)
+        page = client.get(LIST_URL).content.decode()
+        assert 'id="badge-night-owl"' in page
+        for word in ("Night Owl", "Posted after midnight", "Dusk", "Midnight"):
+            assert word in page
+        assert 'data-locked="true"' not in page
+
+    def test_more_than_thirty_badges_are_split_into_pages(
+        self, client, define_badge
+    ) -> None:
+        for index in range(31):
+            define_badge(f"badge-{index:02d}")
+
+        first = client.get(LIST_URL).context["page_obj"]
+        second = client.get(LIST_URL, {"page": 2}).context["page_obj"]
+
+        assert (len(first), len(second), first.paginator.num_pages) == (30, 1, 2)
+
+    def test_without_badges_the_page_still_renders(
+        self, client, badge_registry
+    ) -> None:
+        response = client.get(LIST_URL)
+
+        assert response.status_code == 200
+        assert response.context["page_obj"].paginator.count == 0
+        assert "data-held" not in response.content.decode()
+
+    def test_a_signed_in_person_is_linked_to_their_badges_page(
+        self, client, signed_in, define_badge
+    ) -> None:
+        define_badge("solo")
+
+        assert PAGE_URL in links_in(client.get(LIST_URL).content.decode())
+
+        client.logout()
+        assert PAGE_URL not in links_in(client.get(LIST_URL).content.decode())
+
+    def test_there_is_no_link_and_no_error_when_the_urls_are_not_included(
+        self, client, signed_in, define_badge, settings
+    ) -> None:
+        define_badge("solo")
+        settings.ROOT_URLCONF = "tests.urls_without_badges"
+
+        response = client.get("/every-badge/")
+
+        assert response.status_code == 200
+        assert "/account/badges/" not in links_in(response.content.decode())
+
+    def test_options_pass_through_as_view(self, client, db) -> None:
+        response = client.get(reverse("badges_with_lead"))
+
+        assert response.context["page"]["title_args"]["lead"] == "Every badge there is."
+
+    @pytest.mark.parametrize("signed", [True, False])
+    def test_the_page_runs_the_same_queries_for_three_badges_as_for_thirty(
+        self, client, person, define_badge, signed
+    ) -> None:
+        if signed:
+            client.force_login(person)
+
+        def hold(count, prefix):
+            for index in range(count):
+                row = define_badge(
+                    f"{prefix}-{index}",
+                    tiers=LADDER if index % 2 else [1],
+                    secret=index % 3 == 0,
+                )
+                if index % 4 == 0:
+                    award(person, row)
+
+        def queries():
+            with CaptureQueriesContext(connection) as ran:
+                assert client.get(LIST_URL).status_code == 200
+            return len(ran)
+
+        hold(3, "few")
+        queries()
+        few = queries()
+        hold(27, "many")
+        assert queries() == few
+
+
+class TestBadgeListOverride:
+    def test_the_project_page_replaces_the_packages(self, client, override, db) -> None:
+        override("badges_list_page")
+
+        page = client.get(LIST_URL).content.decode()
+
+        assert 'data-override="badges_list_page"' in page

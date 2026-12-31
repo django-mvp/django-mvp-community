@@ -813,3 +813,23 @@ class TestSeedBadgesRefusal:
             call_command("seed_badges", verbosity=0)
 
         assert not Badge.objects.filter(slug="founding-member").exists()
+
+
+class TestBadgesPage:
+    def test_the_sidebar_links_it(self, client, db) -> None:
+        page = client.get(reverse("posts")).content.decode()
+
+        sidebar = page.split('aria-label="Main navigation"', 1)[1]
+        sidebar = sidebar.split("</ul>", 1)[0]
+        assert f'href="{reverse("badges")}"' in sidebar
+
+    def test_anyone_can_open_it_and_it_lists_the_demos_badges(self, client, db) -> None:
+        from mvp_community.contrib.badges.checker import BadgeChecker
+
+        BadgeChecker().sync()
+
+        response = client.get(reverse("badges"))
+
+        listed = {badge.slug for badge in response.context["page_obj"]}
+        assert response.status_code == 200
+        assert {"writer", "commenter"} <= listed

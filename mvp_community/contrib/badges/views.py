@@ -1,4 +1,4 @@
-"""The Badges page in the Account Center."""
+"""The Badges page in the Account Center, and the page of every badge."""
 
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
@@ -6,7 +6,7 @@ from django.shortcuts import redirect
 from django.urls import reverse
 from django.utils.translation import gettext_lazy as _
 from django.views import View
-from mvp.views import MVPTemplateView
+from mvp.views import MVPListView, MVPTemplateView
 
 from . import conf
 from .models import Award, Badge
@@ -84,3 +84,37 @@ class AwardChoiceView(LoginRequiredMixin, View):
         awards.update(**update)
         messages.success(request, message % {"badge": badge.display_name})
         return redirect(f"{page}#badge-{badge.slug}")
+
+
+class BadgeListView(MVPListView):
+    """The page of every badge, open to anyone, which a project mounts where it likes.
+
+    It lists the enabled badges, the most earned first, with what each takes and
+    how many people hold it. A signed-in viewer also sees their highest tier of
+    each. A secret badge the viewer does not hold shows as a lock and a count.
+    Name its route in ``MVP_COMMUNITY_BADGES["list_url"]`` so the Badges page
+    can link here. Options such as ``page_lead`` pass through ``as_view()``.
+    """
+
+    template_name = "mvp_community/badges/list.html"
+    paginate_by = 30
+    page_title = _("Badges")
+    breadcrumbs = [{"text": _("Badges")}]
+
+    def get_queryset(self):
+        """Return the enabled badges, the most earned first and then by slug."""
+        return Badge.objects.filter(enabled=True).order_by("-award_count", "slug")
+
+    def get_context_data(self, **kwargs):
+        """Add the viewer's highest tier of each badge they hold.
+
+        Each badge on the page gets its tier as ``held``, and ``held`` in the
+        context maps every badge the viewer holds to its tier. A signed-out
+        viewer holds none and costs no query.
+        """
+        context = super().get_context_data(**kwargs)
+        held = PersonBadges(self.request.user).top_tiers
+        for badge in context["page_obj"] or []:
+            badge.held = held.get(badge.pk)
+        context["held"] = held
+        return context
