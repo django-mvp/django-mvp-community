@@ -90,7 +90,7 @@ class BadgeChecker:
         return total
 
     def recount(self) -> None:
-        """Store how many people hold each badge, changing only the counts that differ."""
+        """Store how many people hold each badge, where the stored count differs."""
         badges = Badge.objects.annotate(people=Count("awards__user", distinct=True))
         for badge in badges:
             if badge.award_count != badge.people:
