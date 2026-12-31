@@ -7,11 +7,16 @@ from django.dispatch import receiver
 from mvp_community.contrib.badges.models import Badge
 from mvp_community.contrib.badges.signals import badge_awarded
 
+from .followable import NotFollowable
+
 DISPATCH_UID = "mvp_community_badges_activity"
 
 # Only Badge: registering a model adds a relation that deletes its entries along
 # with it, so registering Award would lose the entry when an award is taken back.
+# Registering a model also makes it followable by its number, and a secret or
+# turned-off badge's name must reach nobody who has not earned it.
 registry.register(Badge)
+NotFollowable.add(Badge)
 
 
 @receiver(badge_awarded, dispatch_uid=DISPATCH_UID)

@@ -330,3 +330,20 @@ would mean re-implementing the change view.
 **Revisit if**: a project reports meeting the race, which would justify rendering the form again.
 
 **ADR:** none — a small detail of the admin this feature introduces.
+
+## D21 — A badge is registered with django-activity-stream and made not followable
+
+**Decision**: `Badge` stays registered so an "earned" entry can name it, and
+`mvp_community.integrations.activity.followable.NotFollowable` holds the models whose objects
+nobody may follow. The four follow routes the activity extra mounts are the package's own routes
+with an address that matches nothing for such a model, and `FollowControlView` answers "not found"
+for one. The badges extra adds `Badge` to the set.
+
+**Why**: registering a model lets anyone signed in follow an object of it by its number, which
+showed the name of a secret or turned-off badge on their Following page and in a "started
+following" entry. The address, not a wrapper around the view, is what changes, so the routes still
+resolve to django-activity-stream's own view and the existing route tests hold.
+
+**Revisit if**: django-activity-stream lets a registration say a model is not followable.
+
+**ADR:** none — a detail of the activity integration this feature adds to.

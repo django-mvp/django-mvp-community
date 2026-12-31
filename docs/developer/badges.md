@@ -318,6 +318,8 @@ earned = Action.objects.actor(person).filter(verb="earned")
 
 `Award` is never registered with django-activity-stream. Registering a model adds a relation that deletes its entries along with it, which would remove the entry when an award is taken back.
 
+A badge can be named in an entry but never followed: registering a model lets anyone signed in follow an object of it by its number, which would show a secret or turned-off badge's name on their Following page. The follow routes and the follow control answer "not found" for a badge.
+
 ### What neither one sends
 
 - An award [the sweep](#award-what-people-reached-before-a-badge-existed) found was earned long ago, so it sends no notification and writes no entry.

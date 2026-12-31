@@ -262,7 +262,7 @@ The following page is in the `mvp_community_activity` namespace. django-activity
 | Name | Address | What it does |
 |---|---|---|
 | `mvp_community_activity:following` | `account/following/` | `FollowingView`: the signed-in person's follows, newest first, 20 to a page. A signed-out visitor is sent to sign in. |
-| `mvp_community_activity:follow_control` | `activity/control/<content_type_id>/<object_id>/` | `FollowControlView`: draws one object's follow control alone. A signed-out visitor is sent to sign in, and a model not registered with django-activity-stream is not found. Its `next` parameter is used when it is an address on your site. |
+| `mvp_community_activity:follow_control` | `activity/control/<content_type_id>/<object_id>/` | `FollowControlView`: draws one object's follow control alone. A signed-out visitor is sent to sign in, and a model not registered with django-activity-stream, or a badge, is not found. Its `next` parameter is used when it is an address on your site. |
 | `actstream_follow` | `activity/follow/<content_type_id>/<object_id>/` | Follows the object, recording what it does. |
 | `actstream_follow_all` | `activity/follow_all/<content_type_id>/<object_id>/` | Follows the object, recording what it does and what happens to it. |
 | `actstream_unfollow` | `activity/unfollow/<content_type_id>/<object_id>/` | Stops following the object. |

@@ -13,6 +13,7 @@ from django.utils.translation import gettext_lazy as _
 from django.views import View
 from mvp.views import MVPListView
 
+from .followable import NotFollowable
 from .streams import followed_activity
 
 
@@ -122,14 +123,15 @@ class FollowControlView(LoginRequiredMixin, View):
             object_id: The object's primary key, as it appears in the address.
 
         Returns:
-            The object, when its model is registered with django-activity-stream.
+            The object, when its model is registered with django-activity-stream
+            and followable.
 
         Raises:
             Http404: When the type, the model's registration or the object is missing.
         """
         content_type = ContentType.objects.filter(pk=content_type_id).first()
         model = content_type.model_class() if content_type else None
-        if model is None or model not in registry:
+        if model is None or model not in registry or model in NotFollowable.models:
             raise Http404("No such followable type.")
         try:
             return model._default_manager.get(pk=object_id)
