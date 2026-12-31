@@ -1,0 +1,9 @@
+{# @description The Account Center card that leads to the Badges page: a sentence, and a click anywhere on the card opens the page. Replace it by shipping a component of the same name. #}
+{% load i18n %}
+{% url "mvp_community_badges:mine" as badges_url %}
+<c-card href="{{ badges_url }}" label="{% trans "Badges" %}">
+  <c-card.header title="{% trans "Badges" %}" icon="badges" />
+  <c-card.body>
+    <c-mvp.text>{% trans "See the badges you've earned and how close you are to the next, and choose which show on your profile." %}</c-mvp.text>
+  </c-card.body>
+</c-card>

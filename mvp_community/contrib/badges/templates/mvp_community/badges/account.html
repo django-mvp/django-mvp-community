@@ -1,0 +1,50 @@
+{% extends "mvp/account/base.html" %}
+{% load i18n %}
+{% block title %}{{ page.title }}{% endblock title %}
+{% block account.content %}
+  {% url list_name as list_url %}
+  <c-mvp.page only>
+    <c-mvp.page.title :layout="page.title_layout" only>
+      <c-slot name="heading">{{ page.title_args.title }}</c-slot>
+      {% if list_url %}
+        <c-slot name="actions"><c-button href="{{ list_url }}" ghost size="sm" icon="badges" text="{% trans "Every badge" %}" only /></c-slot>
+      {% endif %}
+    </c-mvp.page.title>
+    {% if mine.earned %}
+      <c-mvp.section title="{% trans "Earned" %}" level="2">
+        <c-slot name="actions">
+          <c-mvp.text muted tight size="sm" class="tabular-nums" only>{% blocktrans with count=featured_count limit=mine.featured_limit %}{{ count }} of {{ limit }} featured{% endblocktrans %}</c-mvp.text>
+        </c-slot>
+        <c-card only><c-card.body tight>
+          <c-list only>
+            {% for entry in mine.earned %}
+              <c-mvp_community.badges.award_row :entry="entry" only />
+            {% endfor %}
+          </c-list>
+        </c-card.body></c-card>
+      </c-mvp.section>
+    {% endif %}
+    {% if mine.in_progress %}
+      <c-mvp.section title="{% trans "In progress" %}" level="2">
+        <c-card only><c-card.body tight>
+          <c-list only>
+            {% for started in mine.in_progress %}
+              <c-mvp_community.badges.progress_row :started="started" only />
+            {% endfor %}
+          </c-list>
+        </c-card.body></c-card>
+      </c-mvp.section>
+    {% endif %}
+    {% if not mine.earned and not mine.in_progress %}
+      <c-card only><c-card.body>
+        <c-mvp.page.list.empty icon="badges"
+                               heading="{% trans "No badges yet" %}"
+                               message="{% trans "Badges you earn, and the ones you're close to, show here." %}"
+                               only />
+        {% if list_url %}
+          <div class="flex justify-center"><c-button href="{{ list_url }}" variant="primary" size="sm" icon="badges" text="{% trans "See every badge" %}" only /></div>
+        {% endif %}
+      </c-card.body></c-card>
+    {% endif %}
+  </c-mvp.page>
+{% endblock account.content %}
