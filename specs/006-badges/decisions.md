@@ -183,3 +183,27 @@ is what the fresh interpreter does.
 **Revisit if**: the suite gains a way to import the models again under another user model.
 
 **ADR:** none — a test choice.
+
+## D10 — A person with no progress row is at 0
+
+**Decision**: a check stores a progress row only when the measured number differs from the stored
+one, and a person with no row counts as 0. A person who has never measured above 0 has no row.
+
+**Why**: a row of 0 for every person and every badge adds writes and rows and says nothing a missing
+row does not. A page reads a missing row as 0.
+
+**Revisit if**: a page needs to tell "never measured" from "measured 0".
+
+**ADR:** none — a storage detail.
+
+## D11 — Taking awards back returns how many it took
+
+**Decision**: `AwardQuerySet.revoke()` returns the number of awards it deleted, and a check adds it to
+`CheckResult.revoked`.
+
+**Why**: the check selects the awards to take back with a query of its own and passes it to
+`revoke()`, so only those awards are loaded. Counting them first would cost one more query.
+
+**Revisit if**: `revoke()` is given a way to take back awards without loading them.
+
+**ADR:** none — a return value.

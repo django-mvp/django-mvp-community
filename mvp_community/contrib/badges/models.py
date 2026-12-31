@@ -212,15 +212,20 @@ class AwardQuerySet(models.QuerySet):
         return award
 
     def revoke(self):
-        """Delete these awards, say so for each, and recount the badges they were of."""
+        """Delete these awards, say so for each, and recount the badges they were of.
+
+        Returns:
+            How many awards were taken back.
+        """
         awards = list(self.select_related("badge", "user"))
         if not awards:
-            return
+            return 0
         self.model._default_manager.filter(pk__in=[a.pk for a in awards]).delete()
         for award in awards:
             badge_revoked.send(sender=Award, award=award)
         for badge in {award.badge.pk: award.badge for award in awards}.values():
             badge.recount()
+        return len(awards)
 
 
 class Award(models.Model):
