@@ -4,9 +4,10 @@ import uuid
 
 from django.contrib.auth.models import AbstractBaseUser, BaseUserManager
 from django.db import models
+from mvp.models import PreferencesMixin
 
 
-class UUIDUser(AbstractBaseUser):
+class UUIDUser(PreferencesMixin, AbstractBaseUser):
     """A person whose primary key is a UUID rather than a number.
 
     It is never made the suite's ``AUTH_USER_MODEL``: a test that needs it

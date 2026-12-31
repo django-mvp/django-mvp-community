@@ -2,6 +2,8 @@
 
 import copy
 import json
+import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -23,6 +25,39 @@ SUBSCRIBE_URL = "/notifications/push/subscribe/"
 OVERRIDES = Path(__file__).resolve().parent.parent.parent / "templates" / "overrides"
 ENDPOINT = "https://fcm.googleapis.com/fcm/send/abc"
 USER_AGENT = "Mozilla/5.0 (X11; Linux x86_64) Firefox/121.0"
+
+# A fresh interpreter whose user model is keyed by UUID from the start, so the
+# notifications table keys its recipients by UUID too. Swapping the setting in
+# this process would leave that table keyed by number.
+PUSH_AND_READ_WITH_UUID_USERS = """
+import django
+from django.conf import settings
+
+import tests.settings as suite
+
+overrides = {name: getattr(suite, name) for name in dir(suite) if name.isupper()}
+overrides["AUTH_USER_MODEL"] = "uuid_users.UUIDUser"
+settings.configure(**overrides)
+django.setup()
+
+from django.core.management import call_command
+from django.test import Client
+from generic_notifications import send_notification
+from generic_notifications.models import Notification
+
+from demo.notifications import ReplyReceived
+from mvp_community.integrations.push.channels import PushChannel
+from tests.factories import UUIDUserFactory
+
+call_command("migrate", run_syncdb=True, verbosity=0)
+notification = send_notification(
+    recipient=UUIDUserFactory(), notification_type=ReplyReceived, subject="Hi"
+)
+message = PushChannel().message(notification)
+status = Client().post(message["read_url"]).status_code
+read = Notification.objects.get(pk=notification.pk).read is not None
+print(status, read)
+"""
 
 
 @pytest.fixture
@@ -410,6 +445,19 @@ class TestMarkReadView:
         notification.refresh_from_db()
         assert response.status_code == 404
         assert notification.read is None
+
+    def test_a_project_whose_users_are_keyed_by_uuid_gets_a_working_link(
+        self,
+    ) -> None:
+        result = subprocess.run(  # noqa: S603 - fixed script, this interpreter
+            [sys.executable, "-c", PUSH_AND_READ_WITH_UUID_USERS],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+
+        assert result.returncode == 0, result.stderr
+        assert result.stdout.split() == ["204", "True"]
 
     def test_a_token_for_a_notification_that_is_gone_is_a_404(
         self, client, notification, read_url
