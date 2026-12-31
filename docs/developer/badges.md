@@ -230,6 +230,44 @@ It returns how many awards it took back.
 
 `Award.objects.shown()` returns the awards of enabled badges that the person has not hidden.
 
+## Manage badges in the admin
+
+The app registers `Badge`, `Award` and `Progress` with `django.contrib.admin`, so staff with the model permissions manage badges without code. Awarding people picks them from a search, so the admin needs your user model registered with `search_fields` (Django's own `UserAdmin` has them).
+
+### Create a badge
+
+1. Open **Badges** and choose **Add badge**.
+2. Fill in the name, which fills the slug, then the description and the icon (the name of an icon registered with `EASY_ICONS`).
+3. Set **Secret** to hide the name and description from anyone who has not earned it, and leave **Enabled** on.
+4. Save. The badge has one tier, and staff award it by hand.
+
+A badge made here is awarded by hand only. It can be edited and deleted, and deleting it deletes its awards. **People who earned it** is kept by the app and is read-only.
+
+### Turn a badge on or off
+
+Tick **Enabled** on the badge, or in the list of badges. A badge that is off is hidden everywhere and cannot be awarded, by hand or by a check. A badge defined in code has only this setting to change: its name, slug, tiers and secret setting come from the code and show read-only, and it cannot be deleted while the code defines it. Turn it off instead. Once you remove a badge's definition from the code, staff can delete the row, and its awards and progress go with it.
+
+### Award a badge by hand
+
+1. Open **Awards** and choose **Add award**, or open the badge and follow **Award this badge to someone**.
+2. Pick the person.
+3. Pick the badge. A badge with several tiers shows an option for each tier, lowest first, under its name.
+4. Save.
+
+Every badge that is on can be chosen, including badges defined in code. The award is made as `badges.award` makes it: it is marked as made by hand, `awarded_by` is the staff member, the badge's count moves on the person's first award of it, and `badge_awarded` is sent once the change commits. A tier the person already holds is refused. A badge earned once for each object is awarded with no object, as `badges.award` does when it is given none.
+
+An award made by hand is never taken back by a check or by `badges_sweep`, even for a revocable badge.
+
+### Take an award back
+
+Open **Awards**, select one or more and choose **Delete selected awards**, or delete a single award. Each award is taken back with `revoke()`, so `badge_revoked` is sent for each and the badges are recounted. An existing award cannot be edited: take it back and award it again.
+
+Taking back an award of a badge defined in code does not stop the person earning it. The next check (`badges.check` or `badges_sweep`) awards it again while their number still reaches the tier. Turn the badge off to stop that.
+
+### See progress
+
+**Progress** lists how far each person has got on each badge, and filters by badge. It is read-only: staff cannot add, change or delete a row, and it goes only when its badge or person is deleted.
+
 ## Listen for badges earned and taken back
 
 `badge_awarded` and `badge_revoked` are in `mvp_community.contrib.badges.signals`. Both send the `award`, and `badge_awarded` also sends `backfill`, true when [the sweep](#award-what-people-reached-before-a-badge-existed) found the award rather than the person earning it just now:
