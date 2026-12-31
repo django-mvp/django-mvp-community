@@ -76,7 +76,7 @@ class Command(BaseCommand):
         )
 
     def people(self):
-        """Find the three accounts, make the second person, and let staff manage badges."""
+        """Find the accounts, make the second person, and let staff manage badges."""
         users = get_user_model()
         field = users.USERNAME_FIELD
         self.regular = users.objects.get(email="regular.user@example.com")
@@ -177,7 +177,7 @@ class Command(BaseCommand):
         Comment.objects.bulk_create(comments)
 
     def make_badges(self):
-        """Make the badges staff created, find what everyone earned, and award by hand."""
+        """Make the admin's badges, find what everyone earned, and award by hand."""
         founder = Badge.objects.create(
             slug="founding-member",
             origin=Badge.Origin.ADMIN,
