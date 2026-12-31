@@ -354,9 +354,40 @@ Asking to feature or hide a badge that does not exist, is turned off or that the
 
 The choices use Django's messages framework, so your base template must draw `messages`, as django-mvp's does.
 
+## Show every badge on one page
+
+`BadgeListView` is the page of every badge. Anyone can open it, signed in or not. You mount it at an address of your choosing, because only your project knows where it belongs:
+
+```python
+from mvp_community.contrib.badges.views import BadgeListView
+
+urlpatterns = [
+    # ...
+    path("badges/", BadgeListView.as_view(page_lead="Every badge there is."), name="badges"),
+]
+```
+
+Name the route in `MVP_COMMUNITY_BADGES["list_url"]`, `"badges"` unless you set it, so the Badges page can link to it. When no route has that name, the Badges page draws no link and raises no error.
+
+The page lists the enabled badges, the most earned first and then by slug, 30 to a page. Each badge is a card with its icon, name, description, how many people have earned it and, when the badge has more than one tier, its tiers with their thresholds. A badge that staff have turned off is not listed. When there are no badges the page says so.
+
+A signed-in person also sees their highest tier of each badge they hold, marked on its card, and a tier they have reached is drawn filled and announced as reached to assistive technology, and a tier they have not is drawn as an outline, so no tier is told apart by colour alone. A person who is not signed in sees no tiers. The page also links a signed-in person to their Badges page when the app's URLs are included, and draws no link when they are not.
+
+`BadgeListView` is an `MVPListView`, so everything that view takes, as class attributes or as arguments to `as_view()`, works here too. `page_lead` is a line drawn under the title, and `page_title` and `breadcrumbs` change the heading and the trail:
+
+```python
+BadgeListView.as_view(page_title="Achievements", page_lead="What you can earn here.")
+```
+
+The page puts `held` in the template context, a dictionary of each badge the viewer holds, by the badge's primary key, to the highest tier they hold. It runs the same number of queries for 3 badges as for 30.
+
+A secret badge the viewer does not hold is drawn with a lock, the words "Secret badge" and how many people hold it, and nothing else. Its name, description, slug, icon and tier names are not in the page at all, and its card has no `id` made from the slug, so a secret badge cannot be found by reading the page or by following a link to it. Everyone who is not signed in sees every secret badge this way. A person who holds a secret badge sees it in full.
+
+To replace the page, put a template at `mvp_community/badges/list.html` in your own `templates` directory. To replace one card, put a template at `cotton/mvp_community/badges/card.html` there instead; the [components](#show-badges-in-your-own-templates) describe its attributes.
+
 ## Show badges in your own templates
 
-Eight Cotton components draw badges. Each is one template, so you replace one by putting a template of the same name in your own `templates/cotton/mvp_community/badges/` directory. Every tier is drawn with its name, so a tier is never told apart by colour alone.
+Nine Cotton components draw badges. Each is one template, so you replace one by putting a template of the same name in your own `templates/cotton/mvp_community/badges/` directory. Every tier is drawn with its name, so a tier is never told apart by colour alone.
 
 Pass lists and objects with a leading colon, as `:badge="badge"`, so the component receives the object and not text.
 
@@ -370,6 +401,7 @@ Pass lists and objects with a leading colon, as `:badge="badge"`, so the compone
 | `<c-mvp_community.badges.award_row>` | One earned badge as a row of the Badges page, with its choices. |
 | `<c-mvp_community.badges.progress_row>` | One badge in progress as a row of the Badges page. |
 | `<c-mvp_community.badges.account_card>` | The Account Center card that leads to the Badges page. |
+| `<c-mvp_community.badges.card>` | One badge on the page of every badge, with its tiers and how many people hold it. A secret badge the viewer does not hold is a lock and a count. |
 
 The attributes of each:
 
@@ -393,6 +425,8 @@ The attributes of each:
 | `award_row` | `can_feature` | Whether the person can feature one more badge, `PersonBadges.can_feature_more`. |
 | `award_row` | `limit` | How many badges a person can feature, `PersonBadges.featured_limit`. |
 | `progress_row` | `started` | A `BadgeInProgress` from `PersonBadges.in_progress`. |
+| `card` | `badge` | The `Badge`. Its `award_count` is the number of people shown. |
+| `card` | `held` | The viewer's highest tier of the badge, such as the viewer's entry in `held`. Leave it out for a viewer who does not hold the badge, and the card marks no tier as reached. |
 
 `account_card` takes no attributes. To replace the Badges page itself, put a template at `mvp_community/badges/account.html` in your own `templates` directory.
 
