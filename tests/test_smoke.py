@@ -113,3 +113,12 @@ class TestStarterComponent:
         # pass the test above while putting an empty one on every page.
         markup = render(f"<{EXAMPLE_TAG}>Inside</{EXAMPLE_TAG}>")
         assert "<h2" not in markup
+
+
+class TestMarkers:
+    def test_quick_run_markers_are_registered(self, pytestconfig):
+        """`-m "not slow and not e2e"` is accepted under --strict-markers."""
+        markers = pytestconfig.getini("markers")
+        registered = {line.split(":")[0] for line in markers}
+
+        assert {"slow", "e2e"} <= registered
