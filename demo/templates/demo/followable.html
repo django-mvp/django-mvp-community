@@ -1,5 +1,7 @@
 {% extends "page_view.html" %}
 {% block page.eyebrow %}{{ kind }}{% endblock page.eyebrow %}
+{# A long word in a name breaks rather than running under the actions beside it. #}
+{% block page.heading %}<span class="wrap-anywhere">{{ page.title_args.title }}</span>{% endblock page.heading %}
 {% block page.actions %}
   <c-mvp_community.activity.follow :object="object" />
 {% endblock page.actions %}
