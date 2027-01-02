@@ -112,6 +112,10 @@ addopts = [
     "--tb=short",
     "-ra",
 ]
+markers = [
+    "e2e: browser tests that drive a real page",
+    "slow: tests that take long enough to leave out of a quick run",
+]
 # A browser test runs inside a greenlet with an event loop under it, and Django
 # refuses synchronous database work from an async context — so building the
 # test database for `live_server` raises before any page loads. The check
