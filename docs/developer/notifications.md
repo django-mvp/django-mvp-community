@@ -305,13 +305,26 @@ The views live in `mvp_community.integrations.notifications.views`. To change on
 
 Every route except `bell` and `unsubscribe` redirects a signed-out visitor to your sign-in page. `bell` answers a signed-out request with an empty 204 response, so the bell keeps its last count instead of drawing a sign-in page in the header.
 
-## Template tag
+## Template tags
 
 `notifications_unread_count` returns the signed-in person's unread notifications on the site, or `None` for a signed-out visitor. It reads `request.user` from the template context, so the `request` context processor must be enabled.
 
 ```django
 {% load mvp_community_notifications %}
 {% notifications_unread_count as count %}
+```
+
+`notification_unsubscribe_url recipient type_keys` returns the address that turns notification email off for one person and the given types, as an absolute address. `type_keys` is one type key or several. It returns an empty string when every type is one the project always sends by email. The package's own email templates use it for the footer link, and a template of your own that replaces one can use the same tag. See [Unsubscribe from notification email](#unsubscribe-from-notification-email).
+
+```django
+{% load mvp_community_notifications %}
+{% notification_unsubscribe_url recipient notification.notification_type as unsubscribe_url %}
+```
+
+`notification_type_name key` returns the name of the notification type registered under `key`, or the key itself when none is registered. The digest email uses it to head each group of notifications.
+
+```django
+{% notification_type_name type_key as type_name %}
 ```
 
 ## Why the count only includes the site
