@@ -7,7 +7,9 @@ Only django-activity-stream's four follow routes are taken from its URLconf.
 The rest of it also shows actions that are not public and lists anyone's
 follows to anyone. The follow routes keep their own names, with no namespace,
 because django-activity-stream's template tags reverse them by those names. They
-answer "not found" for a model that is not followable.
+answer "not found" for a model that is not followable, and lead to this
+package's ``follow_unfollow``, which takes a POST with a CSRF token only and
+redirects only within the site.
 """
 
 from actstream import urls as actstream_urls
@@ -37,7 +39,7 @@ pages = [
 ]
 
 follow_routes = [
-    FollowRoutePattern.guard(route)
+    FollowRoutePattern.guard(route, views.follow_unfollow)
     for route in actstream_urls.urlpatterns
     if getattr(route, "name", None) in FOLLOW_ROUTES
 ]

@@ -276,12 +276,12 @@ The following page is in the `mvp_community_activity` namespace. django-activity
 |---|---|---|
 | `mvp_community_activity:following` | `account/following/` | `FollowingView`: the signed-in person's follows, newest first, 20 to a page. A signed-out visitor is sent to sign in. |
 | `mvp_community_activity:follow_control` | `activity/control/<content_type_id>/<object_id>/` | `FollowControlView`: draws one object's follow control alone. A signed-out visitor is sent to sign in, and a model not registered with django-activity-stream, or a badge, is not found. Its `next` parameter is used when it is an address on your site. |
-| `actstream_follow` | `activity/follow/<content_type_id>/<object_id>/` | Follows the object, recording what it does. |
+| `actstream_follow` | `activity/follow/<content_type_id>/<object_id>/` | Follows the object, recording what it does. Each of the four follow routes takes a POST with a CSRF token, and an optional `next`. |
 | `actstream_follow_all` | `activity/follow_all/<content_type_id>/<object_id>/` | Follows the object, recording what it does and what happens to it. |
 | `actstream_unfollow` | `activity/unfollow/<content_type_id>/<object_id>/` | Stops following the object. |
 | `actstream_unfollow_all` | `activity/unfollow_all/<content_type_id>/<object_id>/` | Stops following the object, in both senses. |
 
-The view lives in `mvp_community.integrations.activity.views`. To change it, subclass it and route your subclass at the same address ahead of the include.
+The views live in `mvp_community.integrations.activity.views`. To change one, subclass or wrap it and route yours at the same address ahead of the include.
 
 ## Why the package mounts no feed
 
@@ -291,14 +291,16 @@ Where a feed lives and what it shows is your project's decision, so the package 
 
 django-activity-stream's own URLconf also mounts a page showing any activity by its number, including activity that is not public, and a page listing anyone's follows to anyone. This package mounts the four follow routes only, taken from that URLconf by name, so neither page exists in your project.
 
-## Known limits of django-activity-stream's follow routes
+## How the follow routes differ from django-activity-stream's
 
-The follow routes are django-activity-stream's own views, and this package does not change their behaviour:
+The follow routes keep django-activity-stream's addresses and names, and lead to this package's `follow_unfollow` view in `mvp_community.integrations.activity.views`, which wraps django-activity-stream's own:
 
-- They do not check a CSRF token. The follow control sends one anyway.
-- They follow on a plain GET request as well as a POST.
-- They redirect to any `next` address without checking it.
-- Following records a public "started following" activity.
+- They accept a POST only. Any other method is answered 405 and follows nothing.
+- They check the CSRF token, whether or not your project runs `CsrfViewMiddleware`. The follow control sends one.
+- They redirect to `next` only when it is an address on your site. Any other `next` redirects to the following page.
+- Following records a public "started following" activity, as django-activity-stream does.
+
+A link or a script of your own that follows something must send a POST with the CSRF token.
 
 django-activity-stream can also tag a follow with a flag, such as `liking` or `watching`. This package draws no flags: a flagged follow counts as an ordinary follow in every count and list, and Unfollow removes it.
 

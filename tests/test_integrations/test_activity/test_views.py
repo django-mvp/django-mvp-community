@@ -6,10 +6,12 @@ from datetime import timedelta
 import pytest
 from actstream.actions import unfollow
 from actstream.models import Action, Follow
+from django.conf import settings
 from django.contrib.auth.models import Permission
 from django.contrib.contenttypes.models import ContentType
 from django.core.exceptions import ImproperlyConfigured
 from django.db import connection
+from django.test import Client
 from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 from django.utils import timezone
@@ -391,6 +393,69 @@ class TestFollowingView:
         second = client.get(self.URL, {"page": 2})
 
         assert (len(listed(first)), len(listed(second))) == (20, 5)
+
+
+class TestFollowUnfollow:
+    TOKEN = "a" * 32
+
+    def address(self, group, name="actstream_follow_all") -> str:
+        return reverse(name, args=[_content_type_id(group), group.pk])
+
+    def test_a_get_request_is_refused_and_follows_nothing(
+        self, client, signed_in, group
+    ) -> None:
+        response = client.get(self.address(group))
+
+        assert response.status_code == 405
+        assert not Follow.objects.exists()
+
+    def test_a_post_without_the_csrf_token_is_refused_and_follows_nothing(
+        self, signed_in, group
+    ) -> None:
+        browser = Client(enforce_csrf_checks=True)
+        browser.force_login(signed_in)
+
+        response = browser.post(self.address(group))
+
+        assert response.status_code == 403
+        assert not Follow.objects.exists()
+
+    def test_a_post_with_the_csrf_token_follows(self, signed_in, group) -> None:
+        browser = Client(enforce_csrf_checks=True)
+        browser.force_login(signed_in)
+        browser.cookies[settings.CSRF_COOKIE_NAME] = self.TOKEN
+
+        response = browser.post(
+            self.address(group), {"csrfmiddlewaretoken": self.TOKEN}
+        )
+
+        assert response.status_code == 201
+        assert Follow.objects.filter(user=signed_in).count() == 1
+
+    def test_a_signed_out_post_is_sent_to_sign_in(self, client, group) -> None:
+        response = client.post(self.address(group), {"next": "/elsewhere/"})
+
+        assert response["Location"].startswith(reverse("account_login"))
+        assert not Follow.objects.exists()
+
+    def test_it_returns_to_a_next_address_on_the_site(
+        self, client, signed_in, group
+    ) -> None:
+        response = client.post(f"{self.address(group)}?next=/lessons/3/")
+
+        assert response.status_code == 302
+        assert response["Location"] == "/lessons/3/"
+
+    def test_a_next_address_off_the_site_returns_to_the_following_page(
+        self, client, signed_in, group
+    ) -> None:
+        response = client.post(
+            self.address(group, "actstream_unfollow"),
+            {"next": "https://example.com/"},
+        )
+
+        assert response.status_code == 302
+        assert response["Location"] == reverse("mvp_community_activity:following")
 
 
 def _content_type_id(obj) -> int:
