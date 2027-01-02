@@ -49,8 +49,9 @@ class NotFollowable:
 class FollowRoutePattern(RegexPattern):
     """A follow route's address, which matches nothing for a model not followable.
 
-    The route keeps django-activity-stream's own view, and a model that is not
-    followable gets the same "page not found" as an address that leads nowhere.
+    The route keeps django-activity-stream's address, name and arguments, and a
+    model that is not followable gets the same "page not found" as an address
+    that leads nowhere.
     """
 
     def match(self, path):
@@ -69,16 +70,17 @@ class FollowRoutePattern(RegexPattern):
         return found
 
     @classmethod
-    def guard(cls, route):
+    def guard(cls, route, view):
         """Return a copy of one of django-activity-stream's routes that uses this.
 
         Args:
             route: One of django-activity-stream's follow routes.
+            view: The view to route to in place of django-activity-stream's.
 
         Returns:
-            The same route, with the same name, view and arguments.
+            The same route, with the same name and arguments, leading to ``view``.
         """
         pattern = cls(
             route.pattern.regex.pattern, name=route.pattern.name, is_endpoint=True
         )
-        return URLPattern(pattern, route.callback, route.default_args, route.name)
+        return URLPattern(pattern, view, route.default_args, route.name)

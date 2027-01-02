@@ -1,20 +1,55 @@
 """The activity extra's views, over django-activity-stream's own queries."""
 
+from actstream import views as actstream_views
 from actstream.models import Action, Follow
 from actstream.registry import registry
+from django.contrib.auth.decorators import login_required
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.contrib.auth.views import redirect_to_login
 from django.contrib.contenttypes.models import ContentType
 from django.core.exceptions import ImproperlyConfigured, ObjectDoesNotExist
-from django.http import Http404
+from django.http import Http404, HttpResponseRedirect
 from django.shortcuts import render
+from django.urls import reverse
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.utils.translation import gettext_lazy as _
 from django.views import View
+from django.views.decorators.csrf import csrf_protect
+from django.views.decorators.http import require_POST
 from mvp.views import MVPListView
 
 from .followable import NotFollowable
 from .streams import followed_activity
+
+
+@login_required
+@require_POST
+@csrf_protect
+def follow_unfollow(request, *args, **kwargs):
+    """Follow or stop following an object, behind the four follow routes.
+
+    django-activity-stream's own view skips the CSRF check, answers any method
+    and redirects to any ``next`` address. This one takes a POST with a CSRF
+    token only, and returns to ``next`` only when it is an address on this site,
+    or else to the following page.
+
+    Args:
+        request: The request, with an optional ``next`` parameter.
+        *args: Positional arguments from the URL.
+        **kwargs: The route's arguments, passed to django-activity-stream's view.
+
+    Returns:
+        django-activity-stream's response, or a redirect when ``next`` is given.
+    """
+    response = actstream_views.follow_unfollow(request, *args, **kwargs)
+    address = request.GET.get("next", request.POST.get("next"))
+    if not address:
+        return response
+    if not url_has_allowed_host_and_scheme(
+        address, allowed_hosts={request.get_host()}, require_https=request.is_secure()
+    ):
+        address = reverse("mvp_community_activity:following")
+    return HttpResponseRedirect(address)
 
 
 class ActivityFeedView(MVPListView):

@@ -1,0 +1,3 @@
+### Security
+
+- The four follow routes the activity extra mounts (`actstream_follow`, `actstream_follow_all`, `actstream_unfollow` and `actstream_unfollow_all`) now accept a POST with a CSRF token only, and redirect to `next` only when it is an address on your site, falling back to the following page. They led to django-activity-stream's own view, which skips the CSRF check, follows on a plain GET and redirects to any address, so a page on another site could make a signed-in person follow or stop following something and send them off your site. The route names and addresses are unchanged. A link or script of your own that follows something must now send a POST with the CSRF token.

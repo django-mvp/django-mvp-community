@@ -1,7 +1,7 @@
 """The routes the activity extra adds: its own page and django-activity-stream's follow routes."""
 
 import pytest
-from django.urls import NoReverseMatch, resolve, reverse
+from django.urls import NoReverseMatch, reverse
 
 import mvp_community.integrations.activity.urls as activity_urls
 
@@ -24,13 +24,16 @@ class TestFollowRoutes:
     def test_each_follow_route_resolves_under_activity(self, name, person) -> None:
         assert address_of(name, person).startswith("/activity/")
 
-    @pytest.mark.parametrize("name", FOLLOW_ROUTES)
-    def test_each_follow_route_is_django_activity_streams_own(
-        self, name, person
-    ) -> None:
-        from actstream import views
+    def test_no_follow_route_follows_on_a_get(self, client, signed_in, group) -> None:
+        from actstream.models import Follow
 
-        assert resolve(address_of(name, person)).func is views.follow_unfollow
+        statuses = {
+            name: client.get(address_of(name, group)).status_code
+            for name in FOLLOW_ROUTES
+        }
+
+        assert statuses == dict.fromkeys(FOLLOW_ROUTES, 405)
+        assert not Follow.objects.exists()
 
     def test_the_following_page_has_a_route_under_the_account_center(self) -> None:
         assert reverse("mvp_community_activity:following").startswith(
