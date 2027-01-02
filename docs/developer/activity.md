@@ -238,6 +238,17 @@ The control needs htmx on the page, which django-mvp's base template loads.
 {{ people.count }}
 ```
 
+## Address a follow control on its own
+
+`follow_control_url` returns the address that draws one object's follow control alone, which is what the control asks for when it redraws itself after a click. Pass the page the control sits on as the second argument and the address carries it as `next`:
+
+```django
+{% load mvp_community_activity %}
+{% follow_control_url lesson request.path as control_url %}
+```
+
+The address is the `mvp_community_activity:follow_control` route described under [Pages and routes](#pages-and-routes).
+
 ## Read the feed of what someone follows in your own template
 
 `followed_activity` returns the same activity a feed set to `following` shows: the public activity of what a person follows, newest first, without their own actions. Give it a kind to limit it:
